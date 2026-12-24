@@ -134,6 +134,12 @@ function innerTests() {
   T('6in wall still refused beside a corner', !put(o.state, 'wall01', 3, 4, 'E').ok);
   let ring = put(E.newState(1), 'riser4', 3, 3).state, all = true; for (const sd of ['NE', 'SE', 'SW', 'NW']) { const r = put(ring, 'cornerOuter', 3, 3, sd); all = all && r.ok; if (r.ok) ring = r.state; }
   T('four outer corners go round one riser, 8 clips', all && E.bom(ring).clip === 8);
+  { const base = put(E.newState(1), 'riser4', 3, 3).state, diag = put(base, 'riser4', 2, 4).state, oc = put(diag, 'cornerOuter', 3, 3, 'NE');
+    T('outer corner refused beside a diagonal riser', !oc.ok && /diagonally/.test(oc.reason) && !put(put(base, 'riserBoard', 2, 4).state, 'cornerOuter', 3, 3, 'NE').ok);
+    T('and fine on the other corners', ['SE', 'SW', 'NW'].every(sd => put(diag, 'cornerOuter', 3, 3, sd).ok));
+    T('fits when the diagonal riser curves away', put(put(base, 'riserRound', 2, 4, undefined, 2).state, 'cornerOuter', 3, 3, 'NE').ok && !put(put(base, 'riserRound', 2, 4, undefined, 0).state, 'cornerOuter', 3, 3, 'NE').ok);
+    const late = put(put(base, 'cornerOuter', 3, 3, 'NE').state, 'riser4', 2, 4);
+    T('a riser placed there later takes the corner off and says so', late.ok && late.removed.length === 1 && !late.state.levels[0].walls['3,3,NE']); }
   const a = put(two, 'wall01', 2, 3, 'S').state;
   T('one straight wall at an inside corner is fine', !!a);
   T('a second one that would collide is refused, 6in and 3in', !put(a, 'wall01', 3, 2, 'E').ok && !put(a, 'wall3', 3, 2, 'Ea').ok && /collide/.test(put(a, 'wall01', 3, 2, 'E').reason));
@@ -185,7 +191,11 @@ function innerTests() {
   T('corner fill booster goes on a square riser, keeps rot',P('boosterCornerCobble',{r:4,c:4,rot:1})===null&&s.levels[0].cells[4][4].cap.rot===1);
   T('round riser refuses normal booster',(P('riserRound',{r:6,c:6,rot:0}),!!P('booster',{r:6,c:6})));
   T('removing the round riser removes its round cap',(()=>{const x=E.remove(s,{t:'riser',L:0,r:2,c:2});return !x.state.levels[0].cells[2][2].cap;})());
-  T('round risers clip to neighbours',(()=>{let t=E.newState(1),a=E.place(t,'riserRound',{L:0,r:0,c:0,rot:0}).state;a=E.place(a,'riser4',{L:0,r:0,c:1}).state;return E.bom(a).clip===2;})());
+  T('round risers clip to neighbours: 1 on a curved face',(()=>{let t=E.newState(1),a=E.place(t,'riserRound',{L:0,r:0,c:0,rot:0}).state;a=E.place(a,'riser4',{L:0,r:0,c:1}).state;return E.bom(a).clip===1;})());
+  { const joint=(ra,rb,down)=>{let a=E.place(E.newState(1),'riserRound',{L:0,r:2,c:2,rot:ra}).state;a=E.place(a,'riserRound',{L:0,r:down?3:2,c:down?2:3,rot:rb}).state;return E.bom(a).clip||0;};
+    T('2 clips on a straight face, 1 where one curves',joint(3,1)===2&&joint(0,1)===1&&joint(1,1,true)===1);
+    T('two curved faces: 1 clip if their flat halves meet, none if they miss',joint(0,3)===1&&joint(0,2)===0); }
+  T('Round Corner Wall takes 2 clips',(()=>{let a=E.place(E.newState(1),'riserRound',{L:0,r:2,c:2,rot:0}).state;a=E.place(a,'wallRound',{L:0,r:2,c:2,side:'NE'}).state;return E.bom(a).clip===2;})());
 })();
 // ---- board edging, 2 peg booster, blank topper corner ----
 (function(){

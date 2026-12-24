@@ -156,13 +156,13 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
           <li><b>Board Edging</b> (straight and corner) is a low strip that finishes the outside edge of a board. It has no clips, so it also fits a <b>Board Level Riser</b> (not a Corner Riser Round), on a face with no riser against it. It takes the face like a wall does (assumption).</li>
           <li><b>2 Peg Booster Ring</b> is a booster ring with two pegs. It stacks like a Booster Ring and is also a booster, so no topper goes on the same riser. <b>Blank Topper Corner</b> is a round corner topper: it goes only on a Corner Riser Round, turned to match.</li>
           <li><b>3″ walls</b> take half of a face (the left or right half). A 3″ wall fits beside another 3″ wall or beside a corner leg. A 6″ wall needs the whole face. A 3″ wall takes 1 clip.</li>
-          <li><b>Square Corner Outer</b> wraps an outside corner of a 4 Way Riser. It uses 3″ of each of the two faces that meet there, and neither face may have a riser against it. It takes 2 clips, one per leg.</li>
+          <li><b>Square Corner Outer</b> wraps an outside corner of a 4 Way Riser. It uses 3″ of each of the two faces that meet there, and neither face may have a riser against it. It does not fit where another riser touches the same corner diagonally, unless that riser’s rounded corner is the one touching. It takes 2 clips, one per leg.</li>
           <li><b>Square Corner Inner</b> lines an inside corner: it goes in an empty cell, in the angle between two 4 Way Risers, and clips to both. It takes 2 clips. Without it, two walls cannot meet at an inside corner, because they would collide.</li>
           <li><b>Board Level Riser</b> takes toppers, but has no wall slots.</li>
           <li>A <b>Booster Ring</b> replaces the topper when you want to stack another riser on top (floor 2, next step).</li>
           <li>Removing or swapping a riser removes everything that depended on it, and tells you.</li>
         </ol>
-        <p class="sub">Clip counts: 2 openLOCK clips per riser-to-riser joint (two Board Level Risers side by side count too), 2 per 6″ wall, 1 per 3″ wall and 2 per square corner. The Round Corner Wall counts 4, which is an assumption.</p>
+        <p class="sub">Clip counts: 2 openLOCK clips per riser-to-riser joint (two Board Level Risers side by side count too), or 1 where a face of a Corner Riser Round curves, 2 per 6″ wall, 1 per 3″ wall and 2 per square corner or Round Corner Wall.</p>
       </div>
     </div>
   </div>
@@ -342,7 +342,7 @@ const SIDES = ['N', 'E', 'S', 'W'];
 const CORNERS = { NE: ['N', 'E'], SE: ['S', 'E'], SW: ['S', 'W'], NW: ['N', 'W'] };
 const CLIPS_PER_HALF = 1;             // measured: the 3in wall's STL file has one clip slot
 const CLIPS_PER_CORNER = 2;           // one per leg: measured on the Square Corner Outer's STL file; the Inner is identical (confirmed by the project owner, 2026-12-23)
-const CLIPS_PER_ROUND_CORNER = 4;     // ASSUMPTION: the Round Corner Wall has not been measured
+const CLIPS_PER_ROUND_CORNER = 2;     // one near each end: measured on its STL file
 // A 3in wall takes half a face: sides 'Na','Nb','Ea',... (a = west half of N/S faces, north half of E/W faces).
 const facesOf = sd => CORNERS[sd] || [sd[0]];
 // Corner names in the order a Corner Riser Round's rotation steps through them (clockwise).
@@ -538,6 +538,11 @@ function check(state, loc) {
       const [dr, dc] = DELTA[f], nr = loc.r + dr, nc = loc.c + dc;
       if (inBounds(nr, nc) && lv.cells[nr][nc].riser) return 'That face is blocked: the neighbouring riser (' + cellName(nr, nc) + ') sits against the ' + f + ' side';
     }
+    if (wp.corner && !wp.round && !wp.edge && !wp.inner) {   // Square Corner Outer: its corner block needs the tile diagonally opposite free
+      const [v, h] = CORNERS[loc.side], xr = loc.r + DELTA[v][0], xc = loc.c + DELTA[h][1], x = inBounds(xr, xc) ? lv.cells[xr][xc] : null;
+      const curvesAway = x && x.riser === 'riserRound' && ROUND_CORNER[(x.rr || 0) % 4] === OPP[v] + OPP[h];   // a rounded corner leaves room
+      if (x && x.riser && !curvesAway) return 'It would collide with the riser on ' + cellName(xr, xc) + ', which touches this corner diagonally';
+    }
     const me = wallKey(loc.r, loc.c, loc.side);
     for (const [r, c, half] of partSlots(wp, loc.r, loc.c, loc.side)) {   // each face has two halves, and each half holds one part
       const k = wallsUsing(lv, r, c, half).find(x => x !== me);
@@ -624,25 +629,29 @@ function rotate(state, L, r, c) {
 }
 function remove(state, loc) { const s = clone(state); removeAt(s, loc); return { state: s, removed: prune(s) }; }
 
-// Do two risers side by side clip together? Tall ones do (ASSUMPTION: round risers clip like 4 Way Risers), and so do two Board Level
+// Do two risers side by side clip together? Tall ones do, and so do two Board Level
 // Risers (CF2 manual p. 17, confirmed by Pheep 2026-12-24). A tall riser next to a Board Level Riser is not counted: no manual shows it.
 const risersClip = (a, b) => !!a && !!b && (CATALOG[a].slots && CATALOG[b].slots || a === 'riserBoard' && b === 'riserBoard');
+// Clips where cell a meets cell b on a's face f ('E' or 'S'): one per 3in half. A curved face of a Corner Riser Round has a slot only on the
+// half away from the curve (measured on its STL file).
+const slotHalves = (cell, f) => { const rc = cell.riser === 'riserRound' ? ROUND_CORNER[(cell.rr || 0) % 4] : ''; return rc.includes(f) ? [halfToward(OPP[rc.replace(f, '')])] : ['a', 'b']; };
+const jointClips = (a, b, f) => risersClip(a.riser, b.riser) ? slotHalves(a, f).filter(h => slotHalves(b, OPP[f]).includes(h)).length : 0;
 // Bill of materials: counts of every printed part, including clips and pipes.
 function bom(state) {
   const n = {}, bump = (id, k) => { n[id] = (n[id] || 0) + (k == null ? 1 : k); };
-  let jointCount = 0;
+  let jointClipCount = 0;
   state.levels.forEach(lv => {
     for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
       const cell = lv.cells[r][c];
       if (cell.riser) bump(cell.riser);
       if (cell.cap) bump(cell.cap.id);
       // riser<->riser joints: count each shared edge once (E and S neighbours)
-      if (c + 1 < GRID && risersClip(cell.riser, lv.cells[r][c + 1].riser)) jointCount++;
-      if (r + 1 < GRID && risersClip(cell.riser, lv.cells[r + 1][c].riser)) jointCount++;
+      if (c + 1 < GRID) jointClipCount += jointClips(cell, lv.cells[r][c + 1], 'E');
+      if (r + 1 < GRID) jointClipCount += jointClips(cell, lv.cells[r + 1][c], 'S');
     }
     Object.values(lv.walls).forEach(id => { bump(id); bump('clip', CATALOG[id].clips != null ? CATALOG[id].clips : CLIPS_PER_WALL); (CATALOG[id].adds || []).forEach(a => bump(a.id, a.n)); });
   });
-  if (jointCount) bump('clip', jointCount * CLIPS_PER_RISER_JOINT);
+  if (jointClipCount) bump('clip', jointClipCount);
   return n;
 }
 // Is floor L a complete playing surface? Every cell needs a riser plus a topper (or a booster ring, if it will be stacked on).
