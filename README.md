@@ -81,7 +81,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
 - Tilt limits: `PITCH_MIN` / `PITCH_MAX`; snap tolerances: `snapTarget()`; drag sensitivity: the `0.5` and `0.3` in the pointermove handler.
 
 ## Assumptions to verify against the printed kits
-1. 2 openLOCK clips per riser-to-riser joint, 2 per wall.
+1. 2 openLOCK clips per riser-to-riser joint, 2 per wall. Two Board Level Risers side by side clip together too; a Board Level Riser next to a tall riser is not counted (`risersClip()`).
 2. Board Level Riser has no wall slots (inferred).
 3. Walls sit on the outside face of a riser; a neighbouring riser against that face blocks it.
 4. Booster Ring and Topper are mutually exclusive on one riser.

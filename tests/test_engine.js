@@ -199,6 +199,11 @@ function innerTests() {
   T('edging shares faces with walls (face taken)',!!P('wall01',{r:4,c:4,side:'N'}));
   T('edging blocked by a neighbouring riser',(P('riser4',{r:4,c:5}),!P('edgeStraight',{r:4,c:4,side:'E'})===false));
   T('neighbour riser removed the edging corner? (E face of NE corner)',!Object.keys(s.levels[0].walls).some(k=>k.startsWith('4,4,NE')));
+  { const row=(...ids)=>{let a=E.newState(1);ids.forEach((id,c)=>{a=E.place(a,id,{L:0,r:0,c}).state;});return a;};
+    T('two Board Level Risers side by side: 2 clips',E.bom(row('riserBoard','riserBoard')).clip===2);
+    T('three in a row: 4 clips',E.bom(row('riserBoard','riserBoard','riserBoard')).clip===4);
+    T('a Board Level Riser next to a 4 Way Riser: none counted',!E.bom(row('riserBoard','riser4')).clip);
+    let f=E.newState(1);for(let r=0;r<8;r++)for(let c=0;c<8;c++)f=E.place(f,'riserBoard',{L:0,r,c}).state;T('a full base board: 224 clips',E.bom(f).clip===224); }
   T('edging uses no clips',(()=>{let a=E.newState(1);a=E.place(a,'riserBoard',{L:0,r:0,c:0}).state;a=E.place(a,'edgeStraight',{L:0,r:0,c:0,side:'W'}).state;const b=E.bom(a);return b.edgeStraight===1&&!b.clip;})());
   T('edging refused on a Corner Riser Round',(P('riserRound',{r:6,c:6,rot:0}),!!P('edgeStraight',{r:6,c:6,side:'N'})));
   T('2 peg booster goes on a square riser',(P('riser4',{r:0,c:0}),P('booster2',{r:0,c:0})===null));

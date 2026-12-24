@@ -317,6 +317,9 @@ function rotate(state, L, r, c) {
 }
 function remove(state, loc) { const s = clone(state); removeAt(s, loc); return { state: s, removed: prune(s) }; }
 
+// Do two risers side by side clip together? Tall ones do (ASSUMPTION: round risers clip like 4 Way Risers), and so do two Board Level
+// Risers (CF2 manual p. 17, confirmed by Pheep 2026-12-24). A tall riser next to a Board Level Riser is not counted: no manual shows it.
+const risersClip = (a, b) => !!a && !!b && (CATALOG[a].slots && CATALOG[b].slots || a === 'riserBoard' && b === 'riserBoard');
 // Bill of materials: counts of every printed part, including clips and pipes.
 function bom(state) {
   const n = {}, bump = (id, k) => { n[id] = (n[id] || 0) + (k == null ? 1 : k); };
@@ -327,10 +330,8 @@ function bom(state) {
       if (cell.riser) bump(cell.riser);
       if (cell.cap) bump(cell.cap.id);
       // riser<->riser joints: count each shared edge once (E and S neighbours)
-      if (cell.riser && CATALOG[cell.riser].slots) {   // ASSUMPTION: round risers clip to their neighbours like 4 Way Risers
-        if (c + 1 < GRID && lv.cells[r][c + 1].riser && CATALOG[lv.cells[r][c + 1].riser].slots) jointCount++;
-        if (r + 1 < GRID && lv.cells[r + 1][c].riser && CATALOG[lv.cells[r + 1][c].riser].slots) jointCount++;
-      }
+      if (c + 1 < GRID && risersClip(cell.riser, lv.cells[r][c + 1].riser)) jointCount++;
+      if (r + 1 < GRID && risersClip(cell.riser, lv.cells[r + 1][c].riser)) jointCount++;
     }
     Object.values(lv.walls).forEach(id => { bump(id); bump('clip', CATALOG[id].clips != null ? CATALOG[id].clips : CLIPS_PER_WALL); (CATALOG[id].adds || []).forEach(a => bump(a.id, a.n)); });
   });
