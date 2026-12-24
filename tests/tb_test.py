@@ -16,7 +16,10 @@ with sync_playwright() as p:
     pg.locator('[data-part=riser4]').dispatch_event('click'); pg.wait_for_timeout(300)
     ok('check and X appear when a part is armed',pg.locator('#editok').is_visible() and pg.locator('#editno').is_visible())
     pg.locator('#editok').click()
-    pg.locator('#clear').click(); ok('clear needs a second click',pg.evaluate("document.getElementById('clear').classList.contains('confirm')"))
+    pg.evaluate("__cf.place('riser4',{r:0,c:0})"); n=lambda:pg.evaluate("__cf.state.levels[0].cells.flat().filter(c=>c.riser).length")
+    pg.locator('#clear').click(); ok('clear asks first',pg.inner_text('#mtitle').lower()=='are you sure?' and n()==1)
+    pg.click('#modal .pane.on [data-close]'); ok('No keeps the board',n()==1)
+    pg.locator('#clear').click(); pg.click('#clearyes'); ok('Yes clears it',n()==0); pg.locator('#undo').click(); ok('undo brings it back',n()==1)
     for w in (360,390,412):
         pg2=b.new_page(viewport={'width':w,'height':844},is_mobile=True,has_touch=True); pg2.goto(__import__('pathlib').Path(__file__).resolve().parent.parent.joinpath('dist/map-builder.html').as_uri()); pg2.evaluate("localStorage.clear()"); pg2.reload()
         pg2.locator('[data-part=riser4]').dispatch_event('click'); pg2.wait_for_timeout(200)

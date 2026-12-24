@@ -17,8 +17,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-ap
 <body>
 <style>
 /* Layout: header and menu, the board card, modal and confirm dialogs. */
-header{padding:14px 20px 6px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
-h1{font-size:18px;margin:0}
+header{padding:6px 20px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;white-space:nowrap}
 .sub{color:var(--mute);font-size:13px}
 .badge{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mute)}
 .app{display:flex;flex-direction:column;gap:14px;padding:10px 20px 28px;max-width:1240px;margin:0 auto}
@@ -27,6 +27,23 @@ h1{font-size:18px;margin:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 header{position:sticky;top:0;z-index:15;background:var(--bg)}
 #menu{margin-left:auto;display:flex;gap:6px;align-self:center}
+/* Menu bar and its drop-downs. */
+#menubar{display:flex}.mdrop{position:relative}
+.mtop{height:36px;padding:0 11px;border-color:transparent;background:transparent;font-size:14px}
+.mtop[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.mtop:focus-visible,.mitem:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mpop{position:absolute;top:calc(100% + 3px);left:0;z-index:1;width:max-content;min-width:200px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.22)}
+.mpop[hidden]{display:none}.mpop hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+.mitem{display:flex;align-items:center;gap:28px;width:100%;min-height:32px;padding:4px 12px;border:0;background:transparent;text-align:left;border-radius:6px}
+.mitem:hover:not([aria-disabled=true]),.mitem:focus{background:color-mix(in srgb,var(--accent) 12%,var(--panel));outline:0}
+.mitem[aria-disabled=true]{color:var(--mute);opacity:.6;cursor:default}
+.mitem kbd{margin-left:auto;font:inherit;font-size:12.5px;color:var(--mute)}
+#keys table{width:100%;border-collapse:collapse}#keys th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600}
+#keys th,#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:45%;font-weight:600}
+#about h3{margin:0;font-size:17px}#about h4{margin:14px 0 2px;font-size:13.5px}#about p{margin:0 0 6px}
+@media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}}
+@media(max-width:1160px){header .sub,header .badge{display:none}}
+@media(max-width:840px){header{padding:2px 12px 6px;gap:2px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#menubar{flex:0 0 100%}#menu{margin-left:0!important}}   /* phones: menus on the first row, panel buttons on the second */
 .mbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:13px}
 .mbtn i{font-style:normal;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:99px;padding:0 6px;min-width:18px;text-align:center}.mbtn i:empty{display:none}
 .mbtn[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
@@ -63,9 +80,11 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){.setrow input,.setrow input::after{transition:none}}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
 </style>
-<!-- Top bar: title, and the menu that opens the modal panels (Print list, Inventory, Selected cell, Rules). -->
+<!-- Top bar, fixed to the top of the window: title, the File / Edit / Help menu bar (built from MENUS in the script), and the
+     buttons that open the modal panels (Print list, Inventory, Selected cell, Rules). -->
 <header>
   <h1>City Foundations Map Builder</h1>
+  <nav id="menubar" aria-label="Menu bar"></nav>
   <span class="sub" id="dims"></span>
   <span class="badge">Proof of concept</span>
   <nav id="menu" aria-label="Panels">
@@ -103,14 +122,14 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
       <span class="sep"></span>
       <button id="selmode" class="tbtn " title="Select tiles: drag across tiles to select a block (S). Ctrl/Cmd-drag also works. Shift adds." aria-label="Select tiles mode" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 3"/><path d="M11 11l7 3-3 1.5L13.5 19z" fill="currentColor"/></svg></button>
       <button id="rotate" class="tbtn " title="Rotate topper (R)" aria-label="Rotate topper (R)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="11" height="11" rx="1.5"/><path d="M21 9V4h-5"/><path d="M21 4a9 9 0 0 0-8 5"/></svg></button>
-      <button id="clear" class="tbtn danger" title="Clear board (click twice)" aria-label="Clear board (click twice)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
+      <button id="clear" class="tbtn danger" title="Clear board" aria-label="Clear board"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
       <span class="sep edit-only" hidden></span>
       <button id="editok" class="tbtn ok edit-only" hidden title="Save edits and stop placing" aria-label="Save edits and stop placing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg></button>
       <button id="editno" class="tbtn no edit-only" hidden title="Stop placing, optionally undoing this edit (Esc)" aria-label="Stop placing, optionally undoing this edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <span class="sep"></span>
       <button id="settingsbtn" class="tbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div></div>
-<!-- One modal dialog over the board. Its panes (print list, inventory, selected cell, rules, settings) are switched by data-pane. -->
+<!-- One modal dialog over the board. Its panes (see PANES in the script) are switched by data-pane. -->
 <div id="modal" hidden>
   <div class="backdrop" data-close></div>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mtitle" tabindex="-1">
@@ -147,6 +166,35 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
           <label class="setrow off"><span><b>Add Board Skirt</b><small>Put Board Edging around the outside of the board. Not available yet.</small></span><input type="checkbox" id="setskirt" role="switch" disabled></label>
         </div>
         <div class="actions"><button id="setclose" data-close>Close</button></div>
+      </div>
+      <div class="pane" data-pane="export">
+        <p class="sub invnote">This text is your map. Copy it and keep it somewhere safe, such as a note or a text file. To open it again, go to Print list, paste it in the box and press Load layout. Your inventory is not part of it.</p>
+        <textarea id="exportio" rows="7" aria-label="Map as text" spellcheck="false" readonly></textarea>
+        <div class="actions"><button id="exportcopy">Copy</button><button data-close>Close</button></div>
+      </div>
+      <div class="pane" data-pane="new">
+        <p>This map will be discarded, and you can't undo that. To keep it, press Cancel and use File &gt; Export first. Your inventory stays as it is.</p>
+        <div class="actions"><button id="newyes" class="danger">Discard changes</button><button data-close>Cancel</button></div>
+      </div>
+      <div class="pane" data-pane="clear">
+        <p>This removes every part from the board. You can bring them back with Undo until you close or reload the page.</p>
+        <div class="actions"><button id="clearyes" class="danger">Yes, clear the board</button><button data-close>No</button></div>
+      </div>
+      <div class="pane" data-pane="keys" id="keys"></div>
+      <div class="pane" data-pane="about" id="about">
+        <h3>City Foundations Map Builder</h3>
+        <p class="sub">Version <span id="appver"></span> · Proof of concept</p>
+        <p>Plan a City Foundations board on an 8 × 8 grid, check that the parts fit, and get a list of what to print.</p>
+        <h4>Credits</h4>
+        <p>Map builder designed by Pheep and built with Claude, by Anthropic.</p>
+        <p>The City Foundations kits are designed by Tired World Studio. The openLOCK clip system is by Printable Scenery.</p>
+        <h4>Copyright</h4>
+        <p>Map builder © 2026 Pheep. All rights reserved.</p>
+        <p>This is an independent fan project. It is not affiliated with or endorsed by Tired World Studio or Printable Scenery. Product names, kit designs and trademarks belong to their owners. No printable model files are included; get the kits from their makers.</p>
+        <h4>No warranty</h4>
+        <p>The builder is provided as is, without warranty of any kind. Some rules and clip counts are still assumptions, so check the kit's own instructions before you print or buy materials.</p>
+        <h4>Your data</h4>
+        <p>Your map, inventory and settings are saved only in this browser. The builder does not send them anywhere.</p>
       </div>
       <div class="pane" data-pane="cell"><div id="inspector"></div></div>
       <div class="pane" data-pane="rules" id="rules">
@@ -295,7 +343,7 @@ tfoot td{font-weight:600}
 .tbtn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:var(--ink)}
 .tbtn:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:transparent}
 .tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.tbtn.danger:hover,.tbtn.confirm{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+.tbtn.danger:hover{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
 .tbtn.ok{background:#1f8a4c;color:#fff}.tbtn.ok:hover{background:#18703d}
 .tbtn.no{background:#c0392b;color:#fff}.tbtn.no:hover{background:#a52f22}
 .edit-only[hidden]{display:none}
@@ -1375,7 +1423,7 @@ let edit=null;   // an edit session runs from picking a part until the green che
 // state = the layout; hist = undo snapshots (JSON strings); armed/armedRot = the part picked in the list and its topper
 // rotation; hover = target under the mouse; sel = selected cell {r,c}; owned = parts the user already has (print list);
 // mode = 'iso' or '2d'; docked = the toolbar is always docked under the board.
-let state=newState(1), hist=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
+let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
 // L = the floor being shown. The engine accepts any floor; the UI only offers floor 1 for now.
 const L=0, DIMS=`${GRID} × ${GRID} risers = ${BOARD_IN}″ × ${BOARD_IN}″`;
 const $=id=>document.getElementById(id);
@@ -1981,7 +2029,7 @@ function csv(){
   return rows.map(r=>r.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
 }
 // Save a snapshot for undo (at most 60). Also counts the changes made in the current edit session.
-function pushHist(){hist.push(JSON.stringify(state));if(hist.length>60)hist.shift();if(edit)edit.n++;}
+function pushHist(){redo=[];hist.push(JSON.stringify(state));if(hist.length>60)hist.shift();if(edit)edit.n++;}
 // Redraw every part of the UI from the current state.
 function renderAll(){document.querySelectorAll('.edit-only').forEach(el=>{el.hidden=!armed;});if(tbReady)placeTb();   // the toolbar grows/shrinks with the edit buttons: keep it inside the window
   renderPalette();renderBoard();renderFloor();renderInspector();renderSelbar();$('selmode').setAttribute('aria-pressed',selMode);$('board').classList.toggle('selecting',selMode&&!armed);renderBom();renderMenu();$('undo').disabled=!hist.length;
@@ -2048,7 +2096,7 @@ function rotateSelected(){
 }
 
 // ---------- menu + modal (panels open over the board) ----------
-const PANES={print:'Print list',inventory:'Inventory',cell:'Selected cell',rules:'Stacking rules enforced',settings:'Settings'};
+const PANES={print:'Print list',inventory:'Inventory',cell:'Selected cell',rules:'Stacking rules enforced',settings:'Settings',export:'Export map',new:'Discard this map?',clear:'Are you sure?',keys:'Keyboard shortcuts',about:'About'};
 // The panes share one dialog. The opener is remembered so focus returns to the menu button on close.
 let modalOpener=null;
 function openModal(name,opener){
@@ -2073,6 +2121,69 @@ addEventListener('keydown',e=>{if($('modal').hidden)return;
     if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}
   else if(!(e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!e.target.closest?.('#settabs')){e.stopImmediatePropagation();}   // board shortcuts (R, Q, E, Delete) stay off while a panel is open
 },true);
+// ---------- menu bar ----------
+// Each entry: id, label, run; optional key = shortcut shown, off() = greyed out. '-' draws a line.
+const APP_VERSION='0.1.0';
+const CMD=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl+';
+const boardEmpty=()=>{const lv=state.levels[L];return !lv.cells.flat().some(c=>c.riser)&&!Object.keys(lv.walls).length;};
+const MENUS=[
+  {id:'file',label:'File',items:[
+    {id:'new',label:'New',run:b=>{if(boardEmpty())newMap();else openModal('new',b);}},
+    {id:'export',label:'Export…',off:boardEmpty,run:b=>{$('exportio').value=layoutText();openModal('export',b);}}]},
+  {id:'edit',label:'Edit',items:[
+    {id:'undo',label:'Undo',key:CMD+'Z',off:()=>!hist.length,run:()=>$('undo').click()},
+    {id:'redo',label:'Redo',key:CMD+'Y',off:()=>!redo.length,run:doRedo},
+    '-',
+    {id:'clear',label:'Clear Board…',off:boardEmpty,run:b=>openModal('clear',b)},
+    '-',
+    {id:'settings',label:'Settings…',run:b=>openModal('settings',b)}]},
+  {id:'help',label:'Help',items:[
+    {id:'keys',label:'Keyboard shortcuts',run:b=>openModal('keys',b)},
+    {id:'about',label:'About',run:b=>openModal('about',b)}]}];
+// The table in Help > Keyboard shortcuts. TODO: custom shortcuts (a later feature) get their own rows here.
+const SHORTCUTS=[
+  ['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],
+  ['Stop placing, clear the selection, or close a window','Esc'],
+  ['Select tiles on or off','S'],['Rotate the topper or round riser','R'],['Remove the topper or booster from the selected tiles','Delete or Backspace'],
+  ['Rotate the view left','Q'],['Rotate the view right','E'],
+  ['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],
+  ['Add a tile to the selection','Shift or '+CMD.replace('+','')+' and click'],['Select a block of tiles',CMD.replace('+','')+' and drag'],
+  ['Move the board when zoomed in','Shift and drag'],['Zoom at the pointer',CMD.replace('+','')+' and mouse wheel'],
+  ['Move through the menus','Arrow keys, Home, End, Enter']];
+$('keys').innerHTML='<table><thead><tr><th>Action</th><th>Shortcut</th></tr></thead><tbody>'+SHORTCUTS.map(([a,k])=>`<tr><td>${a}</td><td>${k}</td></tr>`).join('')+'</tbody></table><p class="sub">These are the standard shortcuts. Custom shortcuts are planned for a later version.</p>';
+$('appver').textContent=APP_VERSION;
+$('menubar').innerHTML=MENUS.map(m=>`<div class="mdrop"><button class="mtop" id="mb-${m.id}" aria-haspopup="menu" aria-expanded="false">${m.label}</button><div class="mpop" role="menu" aria-labelledby="mb-${m.id}" hidden></div></div>`).join('');
+let hoverAt=-1e9;   // when pointing opened a menu: a click that follows at once must not close it again
+const menuOpen=()=>document.querySelector('.mtop[aria-expanded=true]');
+const menuItems=()=>[...document.querySelectorAll('.mpop:not([hidden]) .mitem')];
+function openMenu(id,at){
+  closeMenu();closeModal();closeAsk();
+  const b=$('mb-'+id),pop=b.nextElementSibling;
+  pop.innerHTML=MENUS.find(m=>m.id===id).items.map(x=>x==='-'?'<hr>':`<button class="mitem" role="menuitem" tabindex="-1" data-cmd="${x.id}"${x.off&&x.off()?' aria-disabled="true"':''}><span>${x.label}</span>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`).join('');
+  pop.hidden=false;b.setAttribute('aria-expanded','true');
+  if(at!=null)menuItems().at(at).focus();
+}
+function closeMenu(refocus){const b=menuOpen();if(!b)return;b.setAttribute('aria-expanded','false');b.nextElementSibling.hidden=true;if(refocus)b.focus();}
+$('menubar').addEventListener('click',e=>{
+  const i=e.target.closest('.mitem'),b=e.target.closest('.mtop'),o=menuOpen();
+  if(i){if(i.getAttribute('aria-disabled')==='true')return;closeMenu(true);MENUS.flatMap(m=>m.items).find(x=>x.id===i.dataset.cmd).run(o);}
+  else if(b){if(b!==o)openMenu(b.id.slice(3));else if(e.timeStamp-hoverAt>400)closeMenu();}});
+$('menubar').addEventListener('pointerover',e=>{const b=e.target.closest('.mtop'),o=menuOpen();if(e.pointerType==='mouse'&&b&&o&&b!==o){openMenu(b.id.slice(3));hoverAt=e.timeStamp;}});   // with one menu open, pointing at another opens it
+addEventListener('pointerdown',e=>{if(menuOpen()&&!e.target.closest('.mdrop'))closeMenu();},true);
+addEventListener('keydown',e=>{
+  const o=menuOpen(),b=o||e.target.closest?.('.mtop');if(!b||e.ctrlKey||e.metaKey)return;
+  const list=menuItems(),i=list.indexOf(document.activeElement),n=MENUS.findIndex(m=>'mb-'+m.id===b.id),side={ArrowRight:1,ArrowLeft:-1}[e.key];
+  if(side){const id=MENUS[(n+side+MENUS.length)%MENUS.length].id;if(o)openMenu(id,0);else $('mb-'+id).focus();}
+  else if(!o){if(e.key==='ArrowDown'||e.key==='ArrowUp')openMenu(b.id.slice(3),e.key==='ArrowDown'?0:-1);else return;}
+  else if(e.key==='ArrowDown')list[(i+1)%list.length].focus();
+  else if(e.key==='ArrowUp')list[i<=0?list.length-1:i-1].focus();
+  else if(e.key==='Home')list[0].focus();
+  else if(e.key==='End')list[list.length-1].focus();
+  else if(e.key==='Escape')closeMenu(true);
+  else if(e.key==='Tab'){closeMenu();return;}
+  else{if(e.key!=='Enter'&&e.key!==' ')e.preventDefault();e.stopImmediatePropagation();return;}   // Enter and Space press the item; board shortcuts stay off while a menu is open
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
 // Menu badge (parts left to print) and the selected-cell label.
 function renderMenu(){
   const b=bom(state);let pr=0;Object.keys(b).forEach(id=>{if(CATALOG[id].kind!=='accessory')pr+=Math.max(0,b[id]-Math.min(owned[id]||0,b[id]));});
@@ -2086,7 +2197,7 @@ function beginEdit(){edit={base:JSON.stringify(state),hist:hist.slice(),n:0};}
 function editDirty(){return !!edit&&JSON.stringify(state)!==edit.base;}
 function finishEdit(){   // back to the plain view state; whatever is on the board stays
   armed=null;armedRot=0;hover=null;edit=null;setStatus('');save();renderAll();}
-function revertEdit(){state=JSON.parse(edit.base);hist=edit.hist;setSel([]);edit=null;armed=null;armedRot=0;hover=null;setStatus('');save();renderAll();}
+function revertEdit(){state=JSON.parse(edit.base);hist=edit.hist;redo=[];setSel([]);edit=null;armed=null;armedRot=0;hover=null;setStatus('');save();renderAll();}
 function editOk(quiet){const d=editDirty();finishEdit();if(!quiet)toast(d?'Edits saved':'No changes made');}
 // Red X (or Esc): with no changes just stop placing, otherwise ask whether to undo this edit's changes.
 function editNo(){
@@ -2150,13 +2261,17 @@ $('inventory').addEventListener('click',e=>{const b=e.target.closest('[data-step
 $('inventory').addEventListener('input',e=>{const row=e.target.closest('[data-inv]');if(row)setOwn(row,e.target.value);});
 $('inventory').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select();});
 $('inventory').addEventListener('focusout',e=>{if(e.target.matches('input'))e.target.value=ownCount(e.target.closest('[data-inv]').dataset.inv);});
-$('undo').addEventListener('click',()=>{if(!hist.length)return;state=JSON.parse(hist.pop());if(edit&&edit.n>0)edit.n--;save();renderAll();});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;redo.push(JSON.stringify(state));state=JSON.parse(hist.pop());if(edit&&edit.n>0)edit.n--;save();renderAll();});
+// Redo puts back what Undo took off. Any new change empties it (see pushHist).
+function doRedo(){if(!redo.length)return;hist.push(JSON.stringify(state));state=JSON.parse(redo.pop());if(edit)edit.n++;save();renderAll();}
 $('rotate').addEventListener('click',rotateSelected);
-let clearT=0;
-$('clear').addEventListener('click',()=>{const b=$('clear');
-  if(!b.classList.contains('confirm')){b.classList.add('confirm');toast('Click the trash icon again to clear the board');clearT=setTimeout(()=>b.classList.remove('confirm'),2500);return;}
-  clearTimeout(clearT);b.classList.remove('confirm');pushHist();state=newState(1);setSel([]);save();renderAll();});
-// Keyboard: Esc cancels placing, R rotates a topper, + - 0 zoom, Q E turn the view, Delete removes the topper, Ctrl/Cmd+Z undoes.
+// Clear board (one undo step) and New map (a fresh start, undo history included). Both ask first.
+$('clear').addEventListener('click',()=>{if(boardEmpty())toast('The board is already empty');else openModal('clear',$('clear'));});
+$('clearyes').addEventListener('click',()=>{if(armed)finishEdit();pushHist();state=newState(1);setSel([]);save();closeModal();renderAll();toast('Board cleared');});
+function newMap(){if(armed)finishEdit();state=newState(1);hist=[];redo=[];setSel([]);save();closeModal();renderAll();toast('New map started');}
+$('newyes').addEventListener('click',newMap);
+// Keyboard: Esc cancels placing, R rotates a topper, + - 0 zoom, Q E turn the view, Delete removes the topper, Ctrl/Cmd+Z undoes,
+// Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redoes. A new shortcut also needs a line in SHORTCUTS.
 // Ignored while typing in a text field.
 document.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&e.key!=='Escape')return;
@@ -2170,12 +2285,14 @@ document.addEventListener('keydown',e=>{
   if(e.key==='e'||e.key==='E')spinView(1);
   if((e.key==='Delete'||e.key==='Backspace')&&sels.length&&!armed)bulkRemove('caps');
   if((e.key==='s'||e.key==='S')&&!(e.ctrlKey||e.metaKey))$('selmode').click();
-  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}
+  if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();$('undo').click();}else if(k==='y'||k==='z'){e.preventDefault();doRedo();}}
 });
 // Copy text to the clipboard; if the browser blocks that, show it in the text box so it can be copied by hand.
 async function copy(text,msg){$('io').value=text;try{await navigator.clipboard.writeText(text);toast(msg+' copied');}catch(e){$('io').select();toast(msg+' shown below. Select all and copy.');}}
 $('copycsv').addEventListener('click',()=>copy(csv(),'CSV'));
-$('copyjson').addEventListener('click',()=>copy(JSON.stringify({v:1,state}),'Layout'));
+const layoutText=()=>JSON.stringify({v:1,state});
+$('copyjson').addEventListener('click',()=>copy(layoutText(),'Layout'));
+$('exportcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('exportio').value);toast('Map copied');}catch(e){$('exportio').focus();$('exportio').select();toast('The browser did not allow copying. Copy the selected text yourself.');}});
 // Inventory counts belong to the app, not to a layout: they are not copied, and counts in an older copied layout are ignored.
 // Load a pasted layout. Pasted data is never trusted: it is normalised and re-checked against the rules first.
 $('loadjson').addEventListener('click',()=>{
