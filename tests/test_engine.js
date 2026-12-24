@@ -140,6 +140,14 @@ function innerTests() {
     T('fits when the diagonal riser curves away', put(put(base, 'riserRound', 2, 4, undefined, 2).state, 'cornerOuter', 3, 3, 'NE').ok && !put(put(base, 'riserRound', 2, 4, undefined, 0).state, 'cornerOuter', 3, 3, 'NE').ok);
     const late = put(put(base, 'cornerOuter', 3, 3, 'NE').state, 'riser4', 2, 4);
     T('a riser placed there later takes the corner off and says so', late.ok && late.removed.length === 1 && !late.state.levels[0].walls['3,3,NE']); }
+  // printed and assembled by the project owner (2026-12-24): a two-riser side with an inner corner at each end and stairs across the joint
+  for (const stairs of ['wallStair', 'wallStairsCF1']) {
+    let u = E.newState(1); for (const [r, c] of [[2, 2], [2, 3], [2, 4], [2, 5], [3, 2], [3, 5]]) u = put(u, 'riser4', r, c).state;
+    const before = E.bom(u).clip, l = put(u, 'cornerInner', 3, 3, 'NW'), rt = put(l.state, 'cornerInner', 3, 4, 'NE'), st = put(rt.state, stairs, 2, 3, 'Sba');
+    T(stairs + ' across the joint, between two inner corners', l.ok && rt.ok && st.ok && !st.removed.length && E.bom(st.state).clip === before + 6);
+    T(stairs + ' on one riser there is refused', !put(rt.state, stairs, 2, 3, 'S').ok);
+    T(stairs + ' first, corners after, works too', put(put(put(u, stairs, 2, 3, 'Sba').state, 'cornerInner', 3, 3, 'NW').state, 'cornerInner', 3, 4, 'NE').ok);
+  }
   const a = put(two, 'wall01', 2, 3, 'S').state;
   T('one straight wall at an inside corner is fine', !!a);
   T('a second one that would collide is refused, 6in and 3in', !put(a, 'wall01', 3, 2, 'E').ok && !put(a, 'wall3', 3, 2, 'Ea').ok && /collide/.test(put(a, 'wall01', 3, 2, 'E').reason));
