@@ -19,6 +19,9 @@ with sync_playwright() as p:
         pg.click('#m'+mode);part('wallStairsCF1')
         sides=pg.evaluate("[...document.querySelectorAll('#board .etgt.valid')].map(e=>e.dataset.r+e.dataset.c+e.dataset.side).sort().join()")
         assert sides=='33N,33Nba,33S,33Sba,33W,34E,34N,34S',sides
+        # the joint is the bigger target, in both views
+        wide=lambda k:pg.evaluate("k=>{const b=document.querySelector(`#board .etgt.valid[data-r='3'][data-c='3'][data-side='${k}'] > :last-child`).getBoundingClientRect();return b.width}",k)
+        assert wide('Sba')>1.4*wide('S'),(wide('Sba'),wide('S'))
         t=click(3,3,'Sba');assert 'across D4-D5' in t,t
         assert walls()=={'3,3,Sba':'wallStairsCF1'},walls()
         pg.screenshot(path=f'/tmp/joint_{mode}.png')
