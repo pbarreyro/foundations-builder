@@ -1,0 +1,21 @@
+from playwright.sync_api import sync_playwright
+errs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox']);pg=b.new_page(viewport={'width':1180,'height':900})
+    pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None);pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','dist','map-builder.html')));pg.evaluate("localStorage.clear()");pg.reload()
+    W=lambda: pg.evaluate("JSON.stringify(__cf.state.levels[0].walls)")
+    pg.click('#m2d');pg.locator('[data-part="riser4"]').dispatch_event('click');pg.click('#board .tgt[data-r="3"][data-c="3"]')
+    pg.locator('[data-part="wall3"]').dispatch_event('click')
+    print('half targets:',pg.evaluate("document.querySelectorAll('#board .etgt').length"))
+    pg.locator('#board .etgt.valid[data-r="3"][data-c="3"][data-side="Na"]').dispatch_event('click')
+    pg.locator('[data-part="wall3T"]').dispatch_event('click')
+    pg.locator('#board .etgt.valid[data-r="3"][data-c="3"][data-side="Nb"]').dispatch_event('click')
+    print('Na/Nb again valid?',pg.evaluate("document.querySelectorAll('#board .etgt.valid[data-side=\"Na\"],#board .etgt.valid[data-side=\"Nb\"]').length"))
+    pg.locator('[data-part="wall01"]').dispatch_event('click');print('6in N still offered?',pg.evaluate("!!document.querySelector('#board .etgt.valid[data-side=\"N\"]')"))
+    print(W());pg.click('#editok')
+    pg.locator('#board').screenshot(path='/tmp/half_2d.png')
+    pg.click('#miso');pg.evaluate("__cf.setZoom(3,320,300,true)");pg.locator('#board').screenshot(path='/tmp/half_iso.png')
+    pg.locator('[data-part="wall3"]').dispatch_event('click');pg.wait_for_timeout(200);print('iso ghost halves:',pg.evaluate("document.querySelectorAll('#board .etgt').length"))
+    b.close()
+print('ERRORS',errs)

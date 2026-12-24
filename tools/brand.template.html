@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>City Foundations Map Builder: Icon Brand Sheet</title>
+<style>
+:root{--bg:#f4f1ea;--panel:#fffdf8;--ink:#26231e;--mute:#6b6458;--line:#dcd5c6;--accent:#b4521e;--chk:#e9e4d8;--chk2:#f4f1ea;--dk:#1c1a17}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1a17;--panel:#25221e;--ink:#ece6d9;--mute:#a39b8b;--line:#3a352d;--accent:#e08a55;--chk:#2d2a25;--chk2:#25221e;--dk:#0f0e0c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+header{padding:40px 24px 24px;max-width:1180px;margin:0 auto}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}h2{font-size:21px;margin:0 0 10px}h3{font-size:15px;margin:18px 0 6px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav div{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--accent)}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+section{padding-top:36px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}code{background:var(--chk);padding:1px 5px;border-radius:4px}
+pre{background:var(--chk);padding:12px 14px;border-radius:8px;overflow:auto;margin:8px 0}
+.sw{display:flex;align-items:center;gap:10px;padding:5px 0}.sw i{width:34px;height:34px;border-radius:6px;border:1px solid rgba(0,0,0,.25);flex:none}
+.sw b{display:block;font-size:14px}.sw span{color:var(--mute);font-size:12.5px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tools input[type=search]{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;min-width:220px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--ink);padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,.tile:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.count{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 8px 8px;text-align:center;display:block}
+.tile:hover{border-color:var(--accent)}.tile[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.tile svg{display:block;margin:0 auto;width:96px;height:96px}
+.tile b{display:block;font-size:12.5px;line-height:1.3;margin-top:6px;font-weight:600}.tile small{display:block;color:var(--mute);font-size:11.5px;font-family:ui-monospace,monospace}
+.gh{grid-column:1/-1;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+/* detail drawer */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;z-index:20}#scrim.on{display:block}
+#dr{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:21;overflow:auto;transform:translateX(100%);transition:transform .2s;padding:20px 22px 40px}
+#dr.on{transform:none}@media (prefers-reduced-motion:reduce){#dr{transition:none}}
+#dr h2{margin:0 40px 2px 0}.id{font-family:ui-monospace,monospace;color:var(--mute);font-size:13px}
+#x{position:absolute;top:14px;right:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:34px;height:34px;border-radius:8px;font-size:18px;cursor:pointer}
+.big{margin:14px 0}
+.big figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.big .pad{background-image:linear-gradient(45deg,var(--chk) 25%,transparent 25%,transparent 75%,var(--chk) 75%),linear-gradient(45deg,var(--chk) 25%,transparent 25%,transparent 75%,var(--chk) 75%);background-size:16px 16px;background-position:0 0,8px 8px;padding:8px;display:flex;justify-content:center}
+.big .pad{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.big .pad:active{cursor:grabbing}.big .pad:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.big svg{width:280px;max-width:100%;height:auto;display:block;pointer-events:none}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.vctl{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.vctl label{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;font-size:14px}.vctl input{width:100%;accent-color:var(--accent);min-height:28px}.vctl output{text-align:right;font-variant-numeric:tabular-nums}.vctl label.off{opacity:.45}
+.vctl .btn{padding:7px 12px}
+figcaption{font-size:12.5px;color:var(--mute);padding:6px 10px;border-top:1px solid var(--line)}
+.sizes{width:100%}.sizes td,.sizes th{padding:8px 10px}
+.sizes .cell{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sizes td{padding:8px 4px}
+.bgL,.bgD{display:inline-flex;align-items:center;justify-content:center;padding:8px;border-radius:6px;border:1px solid var(--line)}
+.bgL{background:#fffdf8}.bgD{background:#1c1a17}
+.px{font-size:11.5px;color:var(--mute);font-family:ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}.btn:hover{border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 9px 2px 4px;font-size:12.5px;font-family:ui-monospace,monospace;background:var(--panel)}.chip i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.3)}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;background:var(--chk);color:var(--ink);margin-right:4px}
+dl{display:grid;grid-template-columns:130px 1fr;gap:5px 12px;margin:8px 0}dt{color:var(--mute);font-size:13.5px}dd{margin:0;font-size:14px}
+.note{border-left:4px solid var(--accent);padding:6px 12px;background:var(--panel);border-radius:0 8px 8px 0;margin:10px 0;font-size:14px}
+</style></head><body>
+<header>
+<h1>City Foundations Map Builder: icon brand sheet</h1>
+<p class="lede">Every icon the Map Builder generates from code, with the technical contract an artist needs to redraw any of them. Click an icon for its details and a render at 20, 24, 40 and 48 px. All pictures on this page are drawn live from the same <code>thumbs.js</code> that the tool uses.</p>
+</header>
+<nav><div><a href="#grid">Icon grid</a><a href="#spec">Technical spec</a><a href="#palette">Palette</a><a href="#heights">Heights and geometry</a><a href="#replace">Replacing icons</a><a href="#files">Files and export</a></div></nav>
+<main>
+<section id="grid"><h2>Icon grid</h2>
+<div class="tools">
+<input type="search" id="q" placeholder="Search name or id" aria-label="Search icons">
+<span class="seg" id="vseg" role="group" aria-label="View"><button data-v="iso" aria-pressed="true">Isometric</button><button data-v="top" aria-pressed="false">Top-down</button></span>
+<span class="seg" id="gseg" role="group" aria-label="Group"><button data-g="group" aria-pressed="true">By palette group</button><button data-g="kind" aria-pressed="false">By kind</button><button data-g="src" aria-pressed="false">By kit</button></span>
+<span class="count" id="cnt"></span></div>
+<div class="grid" id="g"></div></section>
+
+<section id="spec"><h2>Technical spec</h2>
+<div class="cols">
+<div class="card"><h3 style="margin-top:0">Canvas</h3><dl>
+<dt>Format</dt><dd>SVG 1.1, inline, no external references, no CSS classes, no <code>var()</code>, no fonts, no raster images</dd>
+<dt>viewBox</dt><dd><code>0 0 100 100</code> (square). Width and height are set by the caller, so it scales to any size.</dd>
+<dt>Views</dt><dd><b>iso</b>: three-quarter view of the part, standing on the ground. <b>top</b>: plan view, as seen from above.</dd>
+<dt>Safe area</dt><dd>Keep art inside about 3 to 97 units. The current icons are centred and scaled to fit that area.</dd>
+<dt>Strokes</dt><dd>Outline <code>rgba(0,0,0,.38)</code> at 0.7 units, round joins. Stones have no outline: they are flat shapes on a darker mortar bed (about 0.62 of the stone colour).</dd>
+<dt>Lighting</dt><dd>Light comes from the upper left. Multiply the part colour by 0.84 on the left (front) face, 0.62 on the right face and 1.1 on top. Single stones vary from 0.9 to 1.1 around that.</dd>
+<dt>Accessible name</dt><dd>Root <code>&lt;svg&gt;</code> carries <code>role="img"</code> and <code>aria-label="&lt;part name&gt;"</code>.</dd>
+</dl></div>
+<div class="card"><h3 style="margin-top:0">Sizes the tool uses</h3>
+<table><tr><th>Where</th><th>Size</th></tr>
+<tr><td>Parts list buttons</td><td>about 40 px</td></tr>
+<tr><td>Print list rows, menus</td><td>20 to 24 px</td></tr>
+<tr><td>Selected cell detail</td><td>48 px</td></tr>
+<tr><td>Exported files</td><td>128 px SVG, 256 px PNG</td></tr></table>
+<div class="note">At 20 to 24 px, strokes under 1 unit and low-contrast grooves disappear. Test every redraw at 20 px before approving it.</div>
+<h3>Rotation</h3><p style="margin:0">Toppers, round risers, round boosters and filled-corner boosters rotate in 90 degree steps. In plan view the whole art sits in <code>&lt;g transform="rotate(deg 50 50)"&gt;</code>, so a replacement must be drawn at rotation 0 with the fixed corner or arrow at its default position.</p></div>
+</div></section>
+
+<section id="palette"><h2>Palette</h2><div class="cols"><div class="card" id="pal1"></div><div class="card" id="pal2"></div></div>
+<p class="lede" style="margin-top:10px">Values are plain hex so exported SVGs look the same everywhere. Source: <code>COLORS</code> and <code>PART_COL</code> at the top of <code>thumbs.js</code>. Change them there to recolour every icon at once.</p></section>
+
+<section id="heights"><h2>Heights and geometry</h2>
+<div class="cols"><div class="card"><h3 style="margin-top:0">Isometric projection</h3>
+<p style="margin:0 0 6px">Each part is one 3D model, drawn from the front left (iso) and from above (top). One unit equals 6 inches. A point <code>(x, y, z)</code> projects as:</p>
+<pre>X = (x * cos A - y * sin A) * 1.2247 * S
+Y = (x * sin A + y * cos A) * 0.7071 * S - z * S
+A = 45  risers, rings, toppers, corners, edging
+A = 27  straight walls and stairs
+S = 53  toppers, risers, rings   74  walls</pre>
+<p style="margin:0">Straight walls are turned to 27 degrees so doors, arches and grates stay visible. <code>S</code> shrinks when a part would not fit, which is how the Stair Wall gets room for its steps.</p></div>
+<div class="card"><h3 style="margin-top:0">Part heights (H, in risers)</h3><table id="ht"><tr><th>Part</th><th>H</th></tr></table>
+<p style="margin:8px 0 0;color:var(--mute);font-size:13px">Toppers use H = 0.07. Pillars and finials rise above the wall height.</p></div>
+<div class="card"><h3 style="margin-top:0">Round corners</h3><p style="margin:0">Rounded parts use a corner radius of <code>ROUND_R = 0.6</code> of one riser (3.6 inches at 6 inch scale). The corner index is 0 NE, 1 SE, 2 SW, 3 NW. The Round Corner Wall adds a straight leg along both straight faces so the real wall's flat ends show.</p></div></div></section>
+
+<section id="replace"><h2>Replacing an icon</h2>
+<div class="card"><ol style="margin:0;padding-left:20px">
+<li>Draw on a 100 by 100 artboard. Export plain SVG with presentation attributes only (<code>fill</code>, <code>stroke</code>), outlines expanded and text converted to paths.</li>
+<li>Use the palette above. Keep the same silhouette and footprint, so parts stay recognisable in the parts list. Match the part's iso height in the table.</li>
+<li>Name the files <code>iso/&lt;id&gt;.svg</code> and <code>top/&lt;id&gt;.svg</code>, where the id is shown in the detail panel (for example <code>riser4</code>, <code>cobble01</code>).</li>
+<li>Check the 20, 24, 40 and 48 px renders in the detail panel, on both light and dark chips, for legibility. Variants of one family (Topper 01 to 05, Wall 01 to 05) must stay distinguishable at 24 px.</li>
+<li>Hand over the files. Hooking them in means returning the SVG body from <code>partThumb(p, opt)</code> in <code>thumbs.js</code> for that id and view; the rest of the tool needs no change.</li></ol>
+<div class="note">Variants follow the pictures in the kit manuals: loose planks, grates, doors, bars and pipes tell the numbered parts apart. They are simplified, not traced from the models.</div></div></section>
+
+<section id="files"><h2>Files and export</h2>
+<div class="cols"><div class="card"><h3 style="margin-top:0">Generated assets</h3>
+<pre>node tools/build_assets.js [outDir]
+assets/thumbs/
+  iso/&lt;id&gt;.svg          top/&lt;id&gt;.svg
+  png/iso/&lt;id&gt;.png      png/top/&lt;id&gt;.png   (256 px, needs rsvg-convert)
+  sprite.svg             every iso icon as &lt;symbol id="cf-&lt;id&gt;"&gt;
+  manifest.json          id, name, kind, sources, files
+  sheet.html             contact sheet</pre></div>
+<div class="card"><h3 style="margin-top:0">Source map</h3><table>
+<tr><td><code>thumbs.js</code></td><td><code>topperArt()</code> tile art for toppers, <code>model...()</code> one 3D model per part type, <code>partThumb()</code>, shared round-corner geometry</td></tr>
+<tr><td><code>engine.js</code></td><td>The part catalog: id, name, kind, kit, glyph key and flags</td></tr>
+<tr><td>Kit codes</td><td>CF1 City Foundations, CF2 City Foundations 2, CF2 Exp the expansions</td></tr></table></div></div></section>
+</main>
+<div id="scrim"></div>
+<aside id="dr" role="dialog" aria-modal="true" aria-labelledby="dt" tabindex="-1"><button id="x" aria-label="Close">&times;</button><div id="dc"></div></aside>
+<script>
+/*SRC*/
+(function(){
+const $=s=>document.querySelector(s),all=Object.values(CATALOG);
+const GROUPS=[['Risers',/riser/i],['Toppers',/topper/i],['Walls',/wall/i],['Stairs',/stairs/i],['Booster Rings',/booster ring/i]];
+const grp=p=>{for(const[g,r]of GROUPS)if(r.test(p.name))return g;return 'Other'};
+const KINDN={riser:'Riser',booster:'Booster',topper:'Topper',wall:'Wall',accessory:'Accessory'};
+function H(p){if(p.kind==='riser')return p.id==='riserBoard'?.17:.42;if(p.kind==='booster')return .1;if(p.kind==='wall')return p.edge?.17:.6;if(p.id==='clip')return .11;if(p.id==='pipe')return .72;return .07}
+const ESC=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let view='iso',gmode='group',sel=null,q='';
+const svg=(p,v,s)=>partThumb(p,{view:v,size:s,standalone:true});
+function colors(p){const s=new Set();['iso','top'].forEach(v=>(svg(p,v,100).match(/#[0-9a-fA-F]{6}\b/g)||[]).forEach(c=>s.add(c.toLowerCase())));return[...s]}
+function groupKey(p){return gmode==='kind'?KINDN[p.kind]:gmode==='src'?p.src.join(' + '):grp(p)}
+function render(){
+ const list=all.filter(p=>!q||(p.name+' '+p.id).toLowerCase().includes(q));
+ const order=[];list.forEach(p=>{const k=groupKey(p);if(!order.includes(k))order.push(k)});
+ if(gmode==='group'){const o=[...GROUPS.map(x=>x[0]),'Other'];order.sort((a,b)=>o.indexOf(a)-o.indexOf(b))}else order.sort();
+ let h='';order.forEach(k=>{const m=list.filter(p=>groupKey(p)===k);h+=`<div class="gh">${ESC(k)} (${m.length})</div>`+m.map(p=>`<button class="tile" data-id="${p.id}" aria-pressed="${sel===p.id}" aria-label="${ESC(p.name)}">${svg(p,view,96)}<b>${ESC(p.name)}</b><small>${p.id}</small></button>`).join('')});
+ $('#g').innerHTML=h||'<p>No icons match.</p>';$('#cnt').textContent=list.length+' of '+all.length+' icons';
+}
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+$('#vseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;[...$('#vseg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('#gseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gmode=b.dataset.g;[...$('#gseg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+let last=null;
+$('#g').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;last=b;open(b.dataset.id)});
+/* the large view: one part, any angle */
+const SIDES=['Front','Right','Back','Left'],cam={mode:'iso',turn:0,tilt:35,p:null},wrap=a=>((a%360)+360)%360;
+let drawing=0;
+const resetView=()=>{cam.turn=cam.mode==='top'?0:partTurn(cam.p);cam.tilt=ISO_TILT};
+const viewSvg=(size,standalone)=>partView(cam.p,{turn:cam.turn,tilt:cam.tilt,top:cam.mode==='top',size,standalone});
+function drawView(){
+ if(drawing)return;
+ drawing=requestAnimationFrame(()=>{drawing=0;if(!cam.p||!$('#spin'))return;const top=cam.mode==='top',t=Math.round(wrap(cam.turn))%360,k=Math.round(cam.tilt);
+  $('#spin').innerHTML=viewSvg(280);$('#vt').value=t;$('#vto').textContent=t+'°';$('#vk').value=k;$('#vk').disabled=top;$('#vkl').classList.toggle('off',top);$('#vko').textContent=top?'90°':k+'°';
+  document.querySelectorAll('.big [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cam.mode))});
+}
+function wireView(p){
+ cam.p=p;cam.mode='iso';resetView();drawView();
+ const pad=$('#spin'),turnBy=(dt,dk)=>{cam.turn=wrap(cam.turn+dt);if(cam.mode==='iso')cam.tilt=Math.max(5,Math.min(80,cam.tilt+dk));drawView()};
+ let at=null;
+ pad.onpointerdown=e=>{if(e.button)return;at=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)};
+ pad.onpointermove=e=>{if(!at)return;turnBy(-(e.clientX-at[0])*.6,(e.clientY-at[1])*.4);at=[e.clientX,e.clientY]};
+ pad.onpointerup=pad.onpointercancel=()=>{at=null};
+ pad.onkeydown=e=>{const d={ArrowLeft:[15,0],ArrowRight:[-15,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(!d)return;e.preventDefault();turnBy(...d)};
+ $('#vt').oninput=e=>{cam.turn=+e.target.value;drawView()};$('#vk').oninput=e=>{cam.tilt=+e.target.value;drawView()};
+}
+function open(id){
+ sel=id;const p=CATALOG[id];
+ const flags=[p.round&&'round corner',p.corner&&'corner piece',p.half&&'3in half-width',p.slots&&'wall slots',p.fill&&'filled corner ('+p.fill+')',isRotatable(p)&&'rotatable (90° steps)',p.seed!=null&&'seed '+p.seed,p.clips&&p.clips+' clip'+(p.clips>1?'s':'')+' per joint',p.adds&&'adds '+p.adds.map(a=>a.n+' × '+a.id).join(', ')].filter(Boolean);
+ const isoS=svg(p,'iso',100),topS=svg(p,'top',100);
+ const bytes=s=>new Blob([s]).size;
+ const SIZES=[20,24,40,48];
+ const rows=[['iso',isoS],['top',topS]].map(([v])=>`<tr><th colspan="4" style="padding-top:14px">${v==='iso'?'Isometric':'Top-down'}</th></tr><tr>`+SIZES.map(s=>`<td><div class="cell"><span class="bgL">${svg(p,v,s)}</span><span class="bgD">${svg(p,v,s)}</span></div><div class="px">${s} px</div></td>`).join('')+'</tr>').join('');
+ const col=colors(p);
+ $('#dc').innerHTML=`<h2 id="dt">${ESC(p.name)}</h2><div class="id">${p.id}</div>
+ <div class="big"><figure><div class="vbar"><div class="seg" role="group" aria-label="Projection"><button data-v="iso">Isometric</button><button data-v="top">Top-down</button></div><button class="btn" data-a="r">Reset view</button></div>
+ <div class="pad" id="spin" tabindex="0" role="group" aria-label="Turn the part: drag, or use the arrow keys"></div>
+ <div class="vctl"><div class="row" style="margin:0" role="group" aria-label="Side to look at">${SIDES.map((n,i)=>`<button class="btn" data-side="${i}">${n}</button>`).join('')}</div>
+ <label><span>Turn</span><input type="range" id="vt" min="0" max="359" step="1"><output id="vto"></output></label>
+ <label id="vkl"><span>Tilt</span><input type="range" id="vk" min="5" max="80" step="1"><output id="vko"></output></label>
+ <div class="px">Drag the part to turn it, or use the arrow keys.${p.kind==='wall'||p.kind==='riser'?' The three dark openings low on a face are the holes for the clips.':''}${p.kind==='wall'||p.kind==='riser'?' Their size and position were measured from the STL files of the 4 Way Riser, Board Level Riser, 3″ and 6″ Retaining Walls, 6″ Stairs, 6″ Stair Wall and Square Corner Outer. Other parts are assumed to match.':''}</div></div></figure></div>
+ <h3>Rendered at 20, 24, 40 and 48 px</h3><p class="px" style="margin:0 0 4px">Each size on a light and a dark chip.</p>
+ <table class="sizes">${rows}</table>
+ <h3>Details</h3><dl>
+ <dt>Kind</dt><dd>${KINDN[p.kind]}</dd><dt>Palette group</dt><dd>${grp(p)}</dd><dt>Kit</dt><dd>${p.src?p.src.join(', '):'n/a'}</dd>
+ <dt>Glyph key</dt><dd><code>${p.glyph||'(drawn inline)'}</code></dd><dt>Iso height H</dt><dd>${H(p)} risers</dd>
+ <dt>Properties</dt><dd>${flags.length?flags.map(f=>'<span class="tag">'+ESC(f)+'</span>').join(''):'none'}</dd>
+ <dt>Colours used</dt><dd><details><summary>${col.length} shades of the palette colours</summary><div class="chips">${col.map(c=>`<span class="chip"><i style="background:${c}"></i>${c}</span>`).join('')}</div></details></dd>
+ <dt>SVG size</dt><dd>iso ${bytes(isoS)} B, top ${bytes(topS)} B</dd>
+ <dt>Replace files</dt><dd><code>iso/${p.id}.svg</code>, <code>top/${p.id}.svg</code></dd></dl>
+ <div class="row"><button class="btn" data-a="cv">Copy this view as SVG</button><button class="btn" data-a="ci">Copy iso SVG</button><button class="btn" data-a="ct">Copy top SVG</button></div><div class="px" id="msg" role="status"></div>`;
+ wireView(p);
+ $('#dc').onclick=e=>{const d=e.target.dataset,a=d.a;
+  if(d.v){if(d.v!==cam.mode){cam.mode=d.v;resetView();drawView()}return}
+  if(d.side){const b=partTurn(p);cam.turn=cam.mode==='top'?d.side*90:(b===45?[45,135,225,315]:[27,63,207,297])[d.side];drawView();return}
+  if(a==='r'){resetView();drawView();return}
+  if(!a)return;const v=a[1]==='v'?'current view':a[1]==='i'?'iso':'top',s=a[1]==='v'?viewSvg(200,true):svg(p,v,128);
+  if(a[0]==='c'){(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>$('#msg').textContent='Copied '+v+' SVG.',()=>{const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();try{document.execCommand('copy');$('#msg').textContent='Copied '+v+' SVG.'}catch(_){$('#msg').textContent='Copy blocked; select the SVG from the assets folder.'}t.remove()})}
+};
+ $('#scrim').classList.add('on');$('#dr').classList.add('on');$('#dr').scrollTop=0;$('#dr').focus();
+ document.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',t.dataset.id===id));
+}
+function close(){$('#scrim').classList.remove('on');$('#dr').classList.remove('on');sel=null;document.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed','false'));if(last)last.focus()}
+$('#x').onclick=close;$('#scrim').onclick=close;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dr').classList.contains('on'))close()});
+/* static tables */
+const sw=(o,names)=>Object.entries(o).map(([k,v])=>`<div class="sw"><i style="background:${v}"></i><div><b>${names[k]||k}</b><span>${v}</span></div></div>`).join('');
+$('#pal1').innerHTML='<h3 style="margin-top:0">Tile materials (toppers)</h3>'+sw(COLORS,{cobble:'Cobblestone',planks:'Planks',street:'Street',blank:'Blank',wall:'Wall tile'});
+$('#pal2').innerHTML='<h3 style="margin-top:0">Part colours</h3>'+sw(PART_COL,{riser:'Riser frame',board:'Board level riser',booster:'Booster ring',wall:'Retaining wall',clip:'openLOCK clip',pipe:'Pipe',road:'Road markings',ink:'Ink (marks, drains, skulls)',edge:'Board Edging'});
+const hrows=[['4 Way Riser, Corner Riser Round',.42],['Board Level Riser',.17],['Booster rings',.1],['Walls, stairs and corners (without pillars)',.6],['Board Edging',.17],['Pipe (diameter)',.72],['Clip',.11]];
+$('#ht').innerHTML+=hrows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+render();
+})();
+</script></body></html>

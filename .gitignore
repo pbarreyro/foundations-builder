@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Screenshots the browser tests write to the folder they run in
+/*.png

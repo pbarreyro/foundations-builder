@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':1100,'height':1000})
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','dist','map-builder.html'))+'');pg.evaluate("localStorage.clear()");pg.reload();pg.wait_for_timeout(300)
+    names=pg.evaluate("[...document.querySelectorAll('[data-part]')].map(e=>e.dataset.part)")
+    print('palette has round parts:',[n for n in names if n in('riserRound','boosterRound','boosterCornerCobble','boosterCornerFlag','cobbleRound','boardRound','wallRound')])
+    print('group heading:',pg.evaluate("[...document.querySelectorAll('#parts h3, #parts h4, .grp, summary')].map(e=>e.textContent).filter(t=>/Round/.test(t))"))
+    pg.locator('[data-part="riserRound"]').dispatch_event('click');pg.wait_for_timeout(150)
+    pg.keyboard.press('r');pg.keyboard.press('r')
+    print('hint:',pg.inner_text('#hint')[:70])
+    pg.evaluate("__cf.setMode('2d')");pg.wait_for_timeout(100)
+    pg.locator('polygon.tgt, .tgt').nth(9).dispatch_event('click');pg.wait_for_timeout(150)
+    print('placed rr:',pg.evaluate("__cf.state.levels[0].cells[1][1]"))
+    pg.locator('[data-part="cobbleRound"]').dispatch_event('click');pg.wait_for_timeout(100)
+    pg.locator('.tgt').nth(9).dispatch_event('click');pg.wait_for_timeout(100)
+    # finish edit: green check
+    pg.evaluate("document.getElementById('editok').click()");pg.wait_for_timeout(100)
+    print('cell:',pg.evaluate("__cf.state.levels[0].cells[1][1]"))
+    pg.locator('.tgt').nth(9).dispatch_event('click');pg.wait_for_timeout(100)   # select cell (view mode)
+    pg.keyboard.press('r');pg.wait_for_timeout(100)
+    print('after R on selected:',pg.evaluate("__cf.state.levels[0].cells[1][1]"))
+    pg.screenshot(path='/tmp/rui.png');print('errors',errs);b.close()

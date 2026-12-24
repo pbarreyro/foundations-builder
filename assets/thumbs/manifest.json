@@ -1,0 +1,861 @@
+[
+  {
+    "id": "riser4",
+    "name": "4 Way Riser 6x6",
+    "kind": "riser",
+    "sources": [
+      "CF1",
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/riser4.svg",
+      "top": "top/riser4.svg",
+      "isoPng": "png/iso/riser4.png",
+      "topPng": "png/top/riser4.png"
+    }
+  },
+  {
+    "id": "riserBoard",
+    "name": "Board Level Riser",
+    "kind": "riser",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/riserBoard.svg",
+      "top": "top/riserBoard.svg",
+      "isoPng": "png/iso/riserBoard.png",
+      "topPng": "png/top/riserBoard.png"
+    }
+  },
+  {
+    "id": "riserRound",
+    "name": "Corner Riser Round 6x6",
+    "kind": "riser",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/riserRound.svg",
+      "top": "top/riserRound.svg",
+      "isoPng": "png/iso/riserRound.png",
+      "topPng": "png/top/riserRound.png"
+    }
+  },
+  {
+    "id": "booster",
+    "name": "Booster Ring",
+    "kind": "booster",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/booster.svg",
+      "top": "top/booster.svg",
+      "isoPng": "png/iso/booster.png",
+      "topPng": "png/top/booster.png"
+    }
+  },
+  {
+    "id": "booster2",
+    "name": "2 Peg Booster Ring",
+    "kind": "booster",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/booster2.svg",
+      "top": "top/booster2.svg",
+      "isoPng": "png/iso/booster2.png",
+      "topPng": "png/top/booster2.png"
+    }
+  },
+  {
+    "id": "boosterRound",
+    "name": "Corner Booster Ring",
+    "kind": "booster",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/boosterRound.svg",
+      "top": "top/boosterRound.svg",
+      "isoPng": "png/iso/boosterRound.png",
+      "topPng": "png/top/boosterRound.png"
+    }
+  },
+  {
+    "id": "boosterCornerCobble",
+    "name": "Corner Booster Ring Cobblestones",
+    "kind": "booster",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/boosterCornerCobble.svg",
+      "top": "top/boosterCornerCobble.svg",
+      "isoPng": "png/iso/boosterCornerCobble.png",
+      "topPng": "png/top/boosterCornerCobble.png"
+    }
+  },
+  {
+    "id": "boosterCornerFlag",
+    "name": "Corner Booster Ring Flagstones",
+    "kind": "booster",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/boosterCornerFlag.svg",
+      "top": "top/boosterCornerFlag.svg",
+      "isoPng": "png/iso/boosterCornerFlag.png",
+      "topPng": "png/top/boosterCornerFlag.png"
+    }
+  },
+  {
+    "id": "cf1Top01",
+    "name": "6\u2033 Topper 01",
+    "kind": "topper",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/cf1Top01.svg",
+      "top": "top/cf1Top01.svg",
+      "isoPng": "png/iso/cf1Top01.png",
+      "topPng": "png/top/cf1Top01.png"
+    }
+  },
+  {
+    "id": "cf1Top02",
+    "name": "6\u2033 Topper 02",
+    "kind": "topper",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/cf1Top02.svg",
+      "top": "top/cf1Top02.svg",
+      "isoPng": "png/iso/cf1Top02.png",
+      "topPng": "png/top/cf1Top02.png"
+    }
+  },
+  {
+    "id": "cf1Top03",
+    "name": "6\u2033 Topper 03",
+    "kind": "topper",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/cf1Top03.svg",
+      "top": "top/cf1Top03.svg",
+      "isoPng": "png/iso/cf1Top03.png",
+      "topPng": "png/top/cf1Top03.png"
+    }
+  },
+  {
+    "id": "cf1Top04",
+    "name": "6\u2033 Topper 04",
+    "kind": "topper",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/cf1Top04.svg",
+      "top": "top/cf1Top04.svg",
+      "isoPng": "png/iso/cf1Top04.png",
+      "topPng": "png/top/cf1Top04.png"
+    }
+  },
+  {
+    "id": "cf1Top05",
+    "name": "6\u2033 Topper 05",
+    "kind": "topper",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/cf1Top05.svg",
+      "top": "top/cf1Top05.svg",
+      "isoPng": "png/iso/cf1Top05.png",
+      "topPng": "png/top/cf1Top05.png"
+    }
+  },
+  {
+    "id": "cobble01",
+    "name": "Cobblestone Topper 01",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobble01.svg",
+      "top": "top/cobble01.svg",
+      "isoPng": "png/iso/cobble01.png",
+      "topPng": "png/top/cobble01.png"
+    }
+  },
+  {
+    "id": "cobble02",
+    "name": "Cobblestone Topper 02",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobble02.svg",
+      "top": "top/cobble02.svg",
+      "isoPng": "png/iso/cobble02.png",
+      "topPng": "png/top/cobble02.png"
+    }
+  },
+  {
+    "id": "cobble03",
+    "name": "Cobblestone Topper 03",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobble03.svg",
+      "top": "top/cobble03.svg",
+      "isoPng": "png/iso/cobble03.png",
+      "topPng": "png/top/cobble03.png"
+    }
+  },
+  {
+    "id": "cobble04",
+    "name": "Cobblestone Topper 04",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobble04.svg",
+      "top": "top/cobble04.svg",
+      "isoPng": "png/iso/cobble04.png",
+      "topPng": "png/top/cobble04.png"
+    }
+  },
+  {
+    "id": "cobbleAnchor",
+    "name": "Cobblestone Topper Anchor",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobbleAnchor.svg",
+      "top": "top/cobbleAnchor.svg",
+      "isoPng": "png/iso/cobbleAnchor.png",
+      "topPng": "png/top/cobbleAnchor.png"
+    }
+  },
+  {
+    "id": "cobbleSkull",
+    "name": "Cobblestone Topper Skull",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobbleSkull.svg",
+      "top": "top/cobbleSkull.svg",
+      "isoPng": "png/iso/cobbleSkull.png",
+      "topPng": "png/top/cobbleSkull.png"
+    }
+  },
+  {
+    "id": "cobbleStar",
+    "name": "Cobblestone Topper Star",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobbleStar.svg",
+      "top": "top/cobbleStar.svg",
+      "isoPng": "png/iso/cobbleStar.png",
+      "topPng": "png/top/cobbleStar.png"
+    }
+  },
+  {
+    "id": "cobbleDrain",
+    "name": "Cobblestone Topper Drain",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobbleDrain.svg",
+      "top": "top/cobbleDrain.svg",
+      "isoPng": "png/iso/cobbleDrain.png",
+      "topPng": "png/top/cobbleDrain.png"
+    }
+  },
+  {
+    "id": "cobbleGrate",
+    "name": "Cobblestone Topper Grate",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cobbleGrate.svg",
+      "top": "top/cobbleGrate.svg",
+      "isoPng": "png/iso/cobbleGrate.png",
+      "topPng": "png/top/cobbleGrate.png"
+    }
+  },
+  {
+    "id": "planks01",
+    "name": "Planks Topper 01",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/planks01.svg",
+      "top": "top/planks01.svg",
+      "isoPng": "png/iso/planks01.png",
+      "topPng": "png/top/planks01.png"
+    }
+  },
+  {
+    "id": "planks02",
+    "name": "Planks Topper 02",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/planks02.svg",
+      "top": "top/planks02.svg",
+      "isoPng": "png/iso/planks02.png",
+      "topPng": "png/top/planks02.png"
+    }
+  },
+  {
+    "id": "planks03",
+    "name": "Planks Topper 03",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/planks03.svg",
+      "top": "top/planks03.svg",
+      "isoPng": "png/iso/planks03.png",
+      "topPng": "png/top/planks03.png"
+    }
+  },
+  {
+    "id": "streetS01",
+    "name": "Street Topper Straight 01",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetS01.svg",
+      "top": "top/streetS01.svg",
+      "isoPng": "png/iso/streetS01.png",
+      "topPng": "png/top/streetS01.png"
+    }
+  },
+  {
+    "id": "streetS02",
+    "name": "Street Topper Straight 02",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetS02.svg",
+      "top": "top/streetS02.svg",
+      "isoPng": "png/iso/streetS02.png",
+      "topPng": "png/top/streetS02.png"
+    }
+  },
+  {
+    "id": "streetS03",
+    "name": "Street Topper Straight 03",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetS03.svg",
+      "top": "top/streetS03.svg",
+      "isoPng": "png/iso/streetS03.png",
+      "topPng": "png/top/streetS03.png"
+    }
+  },
+  {
+    "id": "streetCorner",
+    "name": "Street Topper Corner",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetCorner.svg",
+      "top": "top/streetCorner.svg",
+      "isoPng": "png/iso/streetCorner.png",
+      "topPng": "png/top/streetCorner.png"
+    }
+  },
+  {
+    "id": "streetT",
+    "name": "Street Topper T",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetT.svg",
+      "top": "top/streetT.svg",
+      "isoPng": "png/iso/streetT.png",
+      "topPng": "png/top/streetT.png"
+    }
+  },
+  {
+    "id": "streetX",
+    "name": "Street Topper X",
+    "kind": "topper",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/streetX.svg",
+      "top": "top/streetX.svg",
+      "isoPng": "png/iso/streetX.png",
+      "topPng": "png/top/streetX.png"
+    }
+  },
+  {
+    "id": "cobbleRound",
+    "name": "Round Corner Cobblestone Topper",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/cobbleRound.svg",
+      "top": "top/cobbleRound.svg",
+      "isoPng": "png/iso/cobbleRound.png",
+      "topPng": "png/top/cobbleRound.png"
+    }
+  },
+  {
+    "id": "boardRound",
+    "name": "Round Corner Boardwalk Topper",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/boardRound.svg",
+      "top": "top/boardRound.svg",
+      "isoPng": "png/iso/boardRound.png",
+      "topPng": "png/top/boardRound.png"
+    }
+  },
+  {
+    "id": "blank",
+    "name": "Blank Topper",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/blank.svg",
+      "top": "top/blank.svg",
+      "isoPng": "png/iso/blank.png",
+      "topPng": "png/top/blank.png"
+    }
+  },
+  {
+    "id": "blankCorner",
+    "name": "Blank Topper Corner",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/blankCorner.svg",
+      "top": "top/blankCorner.svg",
+      "isoPng": "png/iso/blankCorner.png",
+      "topPng": "png/top/blankCorner.png"
+    }
+  },
+  {
+    "id": "streetEnd",
+    "name": "Street Topper End",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/streetEnd.svg",
+      "top": "top/streetEnd.svg",
+      "isoPng": "png/iso/streetEnd.png",
+      "topPng": "png/top/streetEnd.png"
+    }
+  },
+  {
+    "id": "streetSnd",
+    "name": "Street Topper Straight (no debris)",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/streetSnd.svg",
+      "top": "top/streetSnd.svg",
+      "isoPng": "png/iso/streetSnd.png",
+      "topPng": "png/top/streetSnd.png"
+    }
+  },
+  {
+    "id": "pathS",
+    "name": "Straight Single Footpath",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/pathS.svg",
+      "top": "top/pathS.svg",
+      "isoPng": "png/iso/pathS.png",
+      "topPng": "png/top/pathS.png"
+    }
+  },
+  {
+    "id": "pathInner",
+    "name": "Inner Corner Single Footpath",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/pathInner.svg",
+      "top": "top/pathInner.svg",
+      "isoPng": "png/iso/pathInner.png",
+      "topPng": "png/top/pathInner.png"
+    }
+  },
+  {
+    "id": "pathOuter",
+    "name": "Outer Corner Single Footpath",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/pathOuter.svg",
+      "top": "top/pathOuter.svg",
+      "isoPng": "png/iso/pathOuter.png",
+      "topPng": "png/top/pathOuter.png"
+    }
+  },
+  {
+    "id": "pathT",
+    "name": "Street Topper T Single Footpath",
+    "kind": "topper",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/pathT.svg",
+      "top": "top/pathT.svg",
+      "isoPng": "png/iso/pathT.png",
+      "topPng": "png/top/pathT.png"
+    }
+  },
+  {
+    "id": "wallCF1",
+    "name": "6\u2033 Retaining Wall",
+    "kind": "wall",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/wallCF1.svg",
+      "top": "top/wallCF1.svg",
+      "isoPng": "png/iso/wallCF1.png",
+      "topPng": "png/top/wallCF1.png"
+    }
+  },
+  {
+    "id": "wallDrain",
+    "name": "6\u2033 Retaining Wall Drain",
+    "kind": "wall",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/wallDrain.svg",
+      "top": "top/wallDrain.svg",
+      "isoPng": "png/iso/wallDrain.png",
+      "topPng": "png/top/wallDrain.png"
+    }
+  },
+  {
+    "id": "wallStairsCF1",
+    "name": "6\u2033 Stairs",
+    "kind": "wall",
+    "sources": [
+      "CF1"
+    ],
+    "files": {
+      "iso": "iso/wallStairsCF1.svg",
+      "top": "top/wallStairsCF1.svg",
+      "isoPng": "png/iso/wallStairsCF1.png",
+      "topPng": "png/top/wallStairsCF1.png"
+    }
+  },
+  {
+    "id": "wall01",
+    "name": "6\u2033 Retaining Wall 01",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall01.svg",
+      "top": "top/wall01.svg",
+      "isoPng": "png/iso/wall01.png",
+      "topPng": "png/top/wall01.png"
+    }
+  },
+  {
+    "id": "wall02",
+    "name": "6\u2033 Retaining Wall 02",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall02.svg",
+      "top": "top/wall02.svg",
+      "isoPng": "png/iso/wall02.png",
+      "topPng": "png/top/wall02.png"
+    }
+  },
+  {
+    "id": "wall03",
+    "name": "6\u2033 Retaining Wall 03",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall03.svg",
+      "top": "top/wall03.svg",
+      "isoPng": "png/iso/wall03.png",
+      "topPng": "png/top/wall03.png"
+    }
+  },
+  {
+    "id": "wall04",
+    "name": "6\u2033 Retaining Wall 04",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall04.svg",
+      "top": "top/wall04.svg",
+      "isoPng": "png/iso/wall04.png",
+      "topPng": "png/top/wall04.png"
+    }
+  },
+  {
+    "id": "wall05",
+    "name": "6\u2033 Retaining Wall 05",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall05.svg",
+      "top": "top/wall05.svg",
+      "isoPng": "png/iso/wall05.png",
+      "topPng": "png/top/wall05.png"
+    }
+  },
+  {
+    "id": "wall3",
+    "name": "3\u2033 Retaining Wall",
+    "kind": "wall",
+    "sources": [
+      "CF1",
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall3.svg",
+      "top": "top/wall3.svg",
+      "isoPng": "png/iso/wall3.png",
+      "topPng": "png/top/wall3.png"
+    }
+  },
+  {
+    "id": "wall3T",
+    "name": "3\u2033 Transition Wall",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall3T.svg",
+      "top": "top/wall3T.svg",
+      "isoPng": "png/iso/wall3T.png",
+      "topPng": "png/top/wall3T.png"
+    }
+  },
+  {
+    "id": "wall06",
+    "name": "6\u2033 Retaining Wall 06 (pipes)",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wall06.svg",
+      "top": "top/wall06.svg",
+      "isoPng": "png/iso/wall06.png",
+      "topPng": "png/top/wall06.png"
+    }
+  },
+  {
+    "id": "wallTrans",
+    "name": "6\u2033 Transition Wall",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wallTrans.svg",
+      "top": "top/wallTrans.svg",
+      "isoPng": "png/iso/wallTrans.png",
+      "topPng": "png/top/wallTrans.png"
+    }
+  },
+  {
+    "id": "wallStair",
+    "name": "6\u2033 Stair Wall",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/wallStair.svg",
+      "top": "top/wallStair.svg",
+      "isoPng": "png/iso/wallStair.png",
+      "topPng": "png/top/wallStair.png"
+    }
+  },
+  {
+    "id": "cornerInner",
+    "name": "Square Corner Inner",
+    "kind": "wall",
+    "sources": [
+      "CF1",
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cornerInner.svg",
+      "top": "top/cornerInner.svg",
+      "isoPng": "png/iso/cornerInner.png",
+      "topPng": "png/top/cornerInner.png"
+    }
+  },
+  {
+    "id": "wallRound",
+    "name": "Round Corner Wall",
+    "kind": "wall",
+    "sources": [
+      "CF2 Exp"
+    ],
+    "files": {
+      "iso": "iso/wallRound.svg",
+      "top": "top/wallRound.svg",
+      "isoPng": "png/iso/wallRound.png",
+      "topPng": "png/top/wallRound.png"
+    }
+  },
+  {
+    "id": "cornerOuter",
+    "name": "Square Corner Outer",
+    "kind": "wall",
+    "sources": [
+      "CF1",
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/cornerOuter.svg",
+      "top": "top/cornerOuter.svg",
+      "isoPng": "png/iso/cornerOuter.png",
+      "topPng": "png/top/cornerOuter.png"
+    }
+  },
+  {
+    "id": "edgeStraight",
+    "name": "Board Edging Straight",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/edgeStraight.svg",
+      "top": "top/edgeStraight.svg",
+      "isoPng": "png/iso/edgeStraight.png",
+      "topPng": "png/top/edgeStraight.png"
+    }
+  },
+  {
+    "id": "edgeCorner",
+    "name": "Board Edging Corner",
+    "kind": "wall",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/edgeCorner.svg",
+      "top": "top/edgeCorner.svg",
+      "isoPng": "png/iso/edgeCorner.png",
+      "topPng": "png/top/edgeCorner.png"
+    }
+  },
+  {
+    "id": "pipe",
+    "name": "Pipe (for Wall 06)",
+    "kind": "accessory",
+    "sources": [
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/pipe.svg",
+      "top": "top/pipe.svg",
+      "isoPng": "png/iso/pipe.png",
+      "topPng": "png/top/pipe.png"
+    }
+  },
+  {
+    "id": "clip",
+    "name": "openLOCK Clip",
+    "kind": "accessory",
+    "sources": [
+      "CF1",
+      "CF2"
+    ],
+    "files": {
+      "iso": "iso/clip.svg",
+      "top": "top/clip.svg",
+      "isoPng": "png/iso/clip.png",
+      "topPng": "png/top/clip.png"
+    }
+  }
+]
