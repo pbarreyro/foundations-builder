@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # windows
     run('edit','settings'); a=title(); same=pg.is_visible('#setfps'); pg.keyboard.press('Escape'); pg.click('#settingsbtn'); ok('Settings is the toolbar window',same and a==title()=='Settings'); pg.keyboard.press('Escape')
     run('help','keys'); keys=pg.inner_text('#keys'); ok('shortcut table',title()=='Keyboard shortcuts' and all(k in keys for k in ('Ctrl+Z','Ctrl+Y','Esc','Delete')) and pg.locator('#keys tbody tr').count()==16,pg.locator('#keys tbody tr').count()); pg.screenshot(path='menubar_keys.png'); pg.keyboard.press('Escape')
-    run('help','about'); ab=pg.inner_text('#about'); ok('About',all(k in ab for k in ('Version 0.1.0','designed by Philippe Barreyro (pheep)','© 2026 Philippe Barreyro (pheep)','Tired World Studio','Printable Scenery'))); pg.screenshot(path='menubar_about.png'); pg.click('#modal .dclose')
+    run('help','about'); ab=pg.inner_text('#about'); ok('About',all(k in ab for k in ('Version 0.1.0','designed by Philippe Barreyro (pheep)','Tired World Studio','Printable Scenery')) and '©' not in ab); pg.screenshot(path='menubar_about.png'); pg.click('#modal .dclose')
     # keyboard and pointer
     pg.focus('#mb-file'); pg.keyboard.press('ArrowDown'); ok('Down opens on the first item',act()=='new'); pg.keyboard.press('ArrowUp'); ok('Up wraps',act()=='export'); pg.keyboard.press('ArrowRight'); ok('Right opens the next menu',act()=='undo')
     s1=st(); y=ev("__cf.yaw"); pg.keyboard.press('q'); pg.keyboard.press('Delete'); pg.wait_for_timeout(500); ok('board shortcuts off while a menu is open',st()==s1 and ev("__cf.yaw")==y); pg.keyboard.press('Escape'); ok('Esc returns to the menu button',act()=='mb-edit')
