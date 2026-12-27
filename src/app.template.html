@@ -158,6 +158,7 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
         <div class="setlist" id="setcat-ui" data-cat="ui" role="tabpanel" aria-labelledby="settab-ui">
           <label class="setrow"><span><b>FPS counter</b><small>Show the frame rate under the floor badge.</small></span><input type="checkbox" id="setfps" role="switch"></label>
           <label class="setrow"><span><b>Row and column headers</b><small>Show the letters (A-H) and numbers (1-8) along the board edges.</small></span><input type="checkbox" id="setheads" role="switch" checked></label>
+          <label class="setrow"><span><b>3D graphics</b><small id="glnote">Draw the isometric board with the graphics card (WebGL), with detailed walls. Turn off for the simpler drawing.</small></span><input type="checkbox" id="setgl" role="switch" checked></label>
           <label class="setrow"><span><b>Grid labels</b><small>Show the cell names (A1, A2 ...) on the board.</small></span><input type="checkbox" id="setlabels" role="switch" checked></label>
           <fieldset class="setgrp"><legend>Part sets</legend><small>Choose which sets show in the parts list and inventory. Parts already on the board stay there.</small><div id="setsets"></div></fieldset>
         </div>
@@ -276,6 +277,7 @@ button:disabled{opacity:.4;cursor:default}
 .hint{color:var(--mute);margin-bottom:6px;font-size:13px}
 #board{width:100%;max-height:72vh;display:block;margin:0 auto;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #board.dragging{cursor:grabbing}
+#board{position:relative;z-index:1}#glboard{position:absolute;pointer-events:none}#glboard[hidden]{display:none}
 #board.dragging .tgt,#board.dragging .etgt{pointer-events:none}
 .stagebar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .stagebar .hint{margin:0;flex:1;min-width:240px}
@@ -376,7 +378,7 @@ let edit=null;   // an edit session runs from picking a part until the green che
 // state = the layout; hist = undo snapshots (JSON strings); armed/armedRot = the part picked in the list and its topper
 // rotation; hover = target under the mouse; sel = selected cell {r,c}; owned = parts the user already has (print list);
 // mode = 'iso' or '2d'; docked = the toolbar is always docked under the board.
-let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
+let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, useGl=true, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
 // L = the floor being shown. The engine accepts any floor; the UI only offers floor 1 for now.
 const L=0, DIMS=`${GRID} × ${GRID} risers = ${BOARD_IN}″ × ${BOARD_IN}″`;
 const $=id=>document.getElementById(id);
@@ -392,8 +394,8 @@ const noMatch=()=>`<p class="sub">${hiddenSets.length===PART_SETS.length?'All pa
 // All wrapped in try/catch because storage can be unavailable (private mode, sandboxed frames). Saved layouts are
 // passed through normalize(), so older saves from a smaller grid still load.
 let loadGone=[];   // parts a saved layout held that today's rules do not allow; load() takes them off and the page says so
-function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
-function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,hide:hiddenSets}}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;useGl=d.set.gl!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
+function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,gl:useGl,hide:hiddenSets}}));}catch(e){}}
 
 // ---------- part thumbnails: partThumb() lives in thumbs.js ----------
 const thumb=(p,size,view)=>partThumb(p,{view:view||'iso',size});
@@ -561,6 +563,9 @@ function renderFlat(){
 // World: x = column, y = row, 1 unit = one 6in riser. Camera = yaw about the board centre + pitch (tilt). Orthographic.
 const U=324/GRID, OX=320, OY=298, KS=1.2247449; // KS makes yaw 45 / pitch 35.264 the classic isometric look
 const H_RISER=0.42, H_BOARD=0.14, H_BOOST=0.07, T_TOP=0.04, H_WALL=0.62, T_WALL=0.12, H_EDGE=0.18, T_EDGE=0.07;   // Board Edging is a low, thin strip
+// The tile or wall target under the pointer: {r, c, side}, or null. The SVG board asks its shapes; the WebGL board works it out.
+const readHit=el=>{const t=el&&el.closest&&el.closest('[data-r]');return t?{r:+t.dataset.r,c:+t.dataset.c,side:t.dataset.side}:null;};
+const hitAt=e=>GLB.on?GLB.pick(e):readHit(e.type==='pointermove'?document.elementFromPoint(e.clientX,e.clientY):e.target);
 // Turn yaw and pitch into the sines and cosines proj() uses. dwx/dwy = the horizontal direction pointing at the viewer,
 // which decides which faces of a box are visible and the draw order.
 function setCam(){
@@ -667,19 +672,27 @@ function cornerBoxes(c,r,cn,p,extra){   // an L: two legs along the riser's face
   if(p.inner)return [bx(cx-sx*T,cx-sx*LEG_ISO,cy,cy-sy*T,HW),bx(cx,cx-sx*T,cy-sy*T,cy-sy*LEG_ISO,HW),bx(cx,cx-sx*T,cy,cy-sy*T,HW)];   // stands inside the empty cell, against the two risers
   return [bx(cx-sx*LEG_ISO,cx,cy,cy+sy*T,HW),bx(cx,cx+sx*T,cy,cy-sy*LEG_ISO,HW),bx(cx,cx+sx*T,cy,cy+sy*T,HW+(out?.1:0))];}
 let lastBoxes=[];
-// Build a list of boxes (risers, boosters, toppers, walls, corners, then ghost targets), sort them back to front,
-// draw them, then add the cell labels and the click-target polygons on top.
-function renderIso(){
-  setCam();
+// Where a wall's 3D model goes for the WebGL board: its own (0, 0) on the board, and how far it is turned. Each model faces +y in its own space.
+const TURN={S:0,W:90,N:180,E:270,SE:0,SW:90,NW:180,NE:270},TURN_IN={NW:0,NE:90,SE:180,SW:270};
+const turnXY=(q,x,y)=>q===0?[x,y]:q===90?[-y,x]:q===180?[-x,-y]:[y,-x];
+function wallPlace(p,c,r,side){
+  const q=(p.inner?TURN_IN:TURN)[CORNERS[side]?side:side[0]];
+  if(p.inner)return [c+(side[1]==='E'?1:0),r+(side[0]==='S'?1:0),q];
+  if(CORNERS[side]){const a=p.round?ROUND_R:.5,d=turnXY(q,a,a);return [c+(side[1]==='E'?1:0)-d[0],r+(side[0]==='S'?1:0)-d[1],q];}
+  const f=side[0],late=isJoint(side)||side[1]==='b',o=f==='S'||f==='W'?(late?.5:0):isJoint(side)?-.5:side.length===2&&!late?.5:0;   // how far along the face it starts
+  const at={S:[c,r+1],W:[c,r],N:[c+1,r],E:[c+1,r+1]}[f],d=turnXY(q,o,0);return [at[0]+d[0],at[1]+d[1],q];
+}
+// The board as a list of boxes: risers, boosters, toppers, walls, corners, then ghost targets. Both the SVG and the WebGL board draw from it.
+function boardBoxes(){
   const lv=state.levels[L],boxes=[];
   for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){
     const cell=lv.cells[r][c];if(!cell.riser)continue;
     const isFour=isHigh(cell.riser),rh=isFour?H_RISER:H_BOARD,cp=cell.cap?CATALOG[cell.cap.id]:null,ck=r+','+c,kk=cell.rr||0;
     if(cell.riser==='riserRound'){   // curved outline: drawn with shapeSVG, sorted by its bounding box
       const m=.17,open=!cp||cp.kind==='booster';
-      boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:COL.riser,shape:{poly:roundOutline(c,r,c+1,r+1,kk,ROUND_R,10),hole:open?roundOutline(c+m,r+m,c+1-m,r+1-m,kk,ROUND_R-m,8):null,depth:.3}}));
+      boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:COL.riser,shape:{poly:roundOutline(c,r,c+1,r+1,kk,ROUND_R,10),hole:open?roundOutline(c+m,r+m,c+1-m,r+1-m,kk,ROUND_R-m,10):null,depth:.3}}));
     }else boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:isFour?COL.riser:COL.board,hole:(!cp||cp.kind==='booster')?{m:isFour?.17:.13,d:isFour?.3:.09}:null}));
-    if(cp&&cp.kind==='booster'&&cp.round)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:roundOutline(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R-.02,10),hole:roundOutline(c+.12,r+.12,c+.88,r+.88,cell.cap.rot,ROUND_R-.12,8)}}));
+    if(cp&&cp.kind==='booster'&&cp.round)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:roundOutline(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R-.02,10),hole:roundOutline(c+.12,r+.12,c+.88,r+.88,cell.cap.rot,ROUND_R-.12,10)}}));
     else if(cp&&cp.kind==='booster'&&cp.fill)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:[[c+.02,r+.02],[c+.98,r+.02],[c+.98,r+.98],[c+.02,r+.98]],hole:[[c+.12,r+.12],[c+.88,r+.12],[c+.88,r+.88],[c+.12,r+.88]],span:spandrel(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R*.96,8),spanFill:cp.fill==='flag'?'#a9a59a':'#8a8476'}}));
     else if(cp&&cp.kind==='booster'){boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,ring:.1}));
       if(cp.pegs)[[.4,.02,.6,.12],[.4,.88,.6,.98]].forEach(q=>boxes.push(wbox(c+q[0],r+q[1],rh+H_BOOST,c+q[2],r+q[3],rh+H_BOOST+.05,{cellKey:ck,fill:COL.booster})));}   // the two pegs
@@ -688,10 +701,10 @@ function renderIso(){
   }
   Object.keys(lv.walls).forEach(k=>{const [r,c,side]=k.split(','),p=CATALOG[lv.walls[k]];
     if(p.round){const kk=ROUND_CORNER.indexOf(side),poly=bandPoly(+c,+r,+c+1,+r+1,kk,ROUND_R,T_WALL,10,1-ROUND_R-.04),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),dir=[side[1]==='E'?1:-1,side[0]==='S'?1:-1];
-      boxes.push(wbox(Math.min(...xs),Math.min(...ys),0,Math.max(...xs),Math.max(...ys),H_WALL,{rwFor:r+','+c,rwDir:dir,fill:COL.wall,shape:{poly}}));return;}
-    if(CORNERS[side]){cornerBoxes(+c,+r,side,p,{fill:p.edge?COL.edge:p.glyph==='cornerOut'?'#9d977f':COL.wall}).forEach(b=>boxes.push(b));return;}
+      boxes.push(wbox(Math.min(...xs),Math.min(...ys),0,Math.max(...xs),Math.max(...ys),H_WALL,{rwFor:r+','+c,rwDir:dir,fill:COL.wall,shape:{poly},wall:{p,r:+r,c:+c,side,first:true}}));return;}
+    if(CORNERS[side]){cornerBoxes(+c,+r,side,p,{fill:p.edge?COL.edge:p.glyph==='cornerOut'?'#9d977f':COL.wall}).forEach((b,i)=>{if(!p.edge)b.wall={p,r:+r,c:+c,side,first:!i};boxes.push(b);});return;}
     const d=dirBox(side,+c,+r,p.edge?T_EDGE:undefined);
-    boxes.push(wbox(d[0],d[1],0,d[2],d[3],p.edge?H_EDGE:H_WALL,{fill:p.edge?COL.edge:COL.wall,deco:p.edge?null:p}));});
+    boxes.push(wbox(d[0],d[1],0,d[2],d[3],p.edge?H_EDGE:H_WALL,{fill:p.edge?COL.edge:COL.wall,deco:p.edge?null:p,wall:p.edge?null:{p,r:+r,c:+c,side,first:true}}));});
   const armedWall=armed&&CATALOG[armed].kind==='wall';
   if(armedWall){for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++)sidesFor(CATALOG[armed]).forEach(side=>{
     if(isJoint(side)&&!jointOpen(r,c,side))return;const res=valid({L,r,c,side});if(!tgtShown(res,r,c,side))return; // interior faces stay hidden
@@ -700,7 +713,20 @@ function renderIso(){
     if(sidesFor(ap).includes(JOINTS[0])){const [t0,t1]=tgtSpan(r,c,side);   // short targets that share the face; the full wall shows on hover
       if(isJoint(side)||t0>.05||t1<.95){g=side[0]==='N'||side[0]==='S'?[c+t0,d[1],c+t1,d[3]]:[d[0],r+t0,d[2],r+t1];span=d;}}
     boxes.push(wbox(g[0],g[1],0,g[2],g[3],ap.edge?H_EDGE:H_WALL,{ghost:res.ok?'valid':'invalid',r,c,side,span}));});}
-  boxes.forEach((b,i)=>{b.id=i;});lastBoxes=boxes;
+  boxes.forEach((b,i)=>{b.id=i;});return boxes;
+}
+// Compass and caption, the only part of the isometric board that is SVG in both versions
+function hudSVG(){
+  const nvx=cam.sn*KS*34,nvy=-cam.cs*cam.sp*KS*34,cx0=64,cy0=532; // where world-north points on screen
+  const comp=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nvx)}" y2="${f1(cy0+nvy)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nvx*1.4)}" y="${f1(cy0+nvy*1.4+4)}" text-anchor="middle">N</text></g>`;
+  return `<g id="hud">${comp}<text x="320" y="572" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · drag to rotate</text></g>`;
+}
+// Draw the isometric board: with the graphics card when it can be used (glboard.js), otherwise as SVG. The SVG version sorts the boxes back to
+// front, draws them, then adds the cell labels and the click-target polygons on top.
+function renderIso(){
+  setCam();
+  if(GLB.render()){baseVB=[640,580];$('board').innerHTML=hudSVG();applyVB();return;}
+  const lv=state.levels[L],boxes=boardBoxes(),armedWall=armed&&CATALOG[armed].kind==='wall';lastBoxes=boxes;
   // ground grid: every cell outlined on the table (risers and walls are drawn over it), blank cells tinted so an empty board still reads as a grid
   let grid='';for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const e=!lv.cells[r][c].riser;
     grid+=`<polygon points="${pts([proj(c,r,0),proj(c+1,r,0),proj(c+1,r+1,0),proj(c,r+1,0)])}" fill="${e?'color-mix(in srgb,var(--mute) 7%,transparent)':'none'}" stroke="var(--mute)" stroke-opacity="${e?.55:.3}" stroke-width="1.1" stroke-linejoin="round" pointer-events="none"/>`;}
@@ -717,11 +743,10 @@ function renderIso(){
     if(armed&&!armedWall){const res=valid({L,r,c});tg+=`<polygon class="tgt ${res.ok?'valid':'invalid'}" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;}
     else if(!armed)tg+=`<polygon class="tgt" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;
   }
-  const nvx=cam.sn*KS*34,nvy=-cam.cs*cam.sp*KS*34,cx0=64,cy0=532; // where world-north points on screen
-  const comp=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nvx)}" y2="${f1(cy0+nvy)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nvx*1.4)}" y="${f1(cy0+nvy*1.4+4)}" text-anchor="middle">N</text></g>`;
   baseVB=[640,580];
-  $('board').innerHTML=s+lab+tg+`<g id="hud">${comp}<text x="320" y="572" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · drag to rotate</text></g>`;applyVB();
+  $('board').innerHTML=s+lab+tg+hudSVG();applyVB();
 }
+/*GLBOARD*/
 // Redraw the board in the current mode and re-apply zoom. Called after any change to the layout, camera or selection.
 function renderBoard(){
   curKey=JSON.stringify(state);
@@ -729,7 +754,7 @@ function renderBoard(){
   $('board').style.maxWidth=iso?'900px':'760px';
   $('board').style.touchAction=areaPart()?'none':'pan-y';   // lets a finger sweep cells instead of scrolling the page
   $('board').setAttribute('aria-label',iso?`Isometric view of the ${GRID} by ${GRID} riser board. Drag to rotate.`:`Top-down view of the ${GRID} by ${GRID} riser board. Drag to rotate.`);
-  if(iso)renderIso();else renderFlat();
+  if(iso)renderIso();else{GLB.hide();renderFlat();}
   $('m2d').setAttribute('aria-pressed',String(!iso));$('miso').setAttribute('aria-pressed',String(iso));
 }
 function setMode(m){mode=m;zv.center=true;save();renderBoard();}
@@ -778,6 +803,7 @@ function applyVB(){
   const h=document.getElementById('hud');if(h)h.setAttribute('transform',`translate(${f1(zv.x)} ${f1(zv.y)}) scale(${1/zv.k})`);   // compass and caption stay put on screen
   $('zin').disabled=zoomLv>=ZOOMS.length-1;$('zout').disabled=zoomLv<=0;$('zlvl').textContent=ZOOMS[zoomLv]+'×';
   $('zlvl').title=zoomLv!==ZDEF?'Reset zoom to 1×':'Zoom level';$('board').classList.toggle('zoomed',zoomLv>ZDEF);
+  GLB.draw();
 }
 // go to zoom level i, keeping the point under (cx,cy) in client px fixed (default: centre of the view)
 function setZoom(i,cx,cy,instant){
@@ -822,8 +848,8 @@ $('board').addEventListener('pointerdown',e=>{
     if(zoomLv>ZDEF){drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:true,pan:true};try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');e.preventDefault();}
     return;}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,yaw0:yaw,pitch0:pitch,flat0:flatYaw,a0:ptrAngle(e)};
-  const selDrag=!armed&&(selMode||e.ctrlKey||e.metaKey),tg=(areaPart()||selDrag)&&e.target.closest&&e.target.closest('.tgt[data-r]');
-  if(tg){const r=+tg.dataset.r,c=+tg.dataset.c;drag.area={r0:r,c0:c,r1:r,c1:c,sel:selDrag,add:e.shiftKey};}   // selDrag: sweep to SELECT tiles instead of placing   // a part is armed: dragging from a cell sweeps a block of cells instead of turning the board
+  const selDrag=!armed&&(selMode||e.ctrlKey||e.metaKey),tg=(areaPart()||selDrag)&&hitAt(e);
+  if(tg){const {r,c}=tg;drag.area={r0:r,c0:c,r1:r,c1:c,sel:selDrag,add:e.shiftKey};}   // selDrag: sweep to SELECT tiles instead of placing   // a part is armed: dragging from a cell sweeps a block of cells instead of turning the board
 });
 $('board').addEventListener('pointermove',e=>{
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -834,14 +860,14 @@ $('board').addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.pan){panBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;return;}
   if(drag.area){
-    const el=document.elementFromPoint(e.clientX,e.clientY),cc=el&&el.closest&&el.closest('.tgt[data-r]');
-    if(cc){const r=+cc.dataset.r,c=+cc.dataset.c;
+    const cc=hitAt(e);
+    if(cc){const {r,c}=cc;
       if(!drag.active&&(r!==drag.area.r0||c!==drag.area.c0)){drag.active=true;hover=null;try{$('board').setPointerCapture(e.pointerId);}catch(_){}}
       if(drag.active&&(r!==drag.area.r1||c!==drag.area.c1)){drag.area.r1=r;drag.area.c1=c;paintArea();}}
     return;
   }
   if(!drag.active){if(Math.hypot(dx,dy)<6)return;drag.active=true;hover=null;setStatus('');
-    try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');}
+    try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');GLB.hover(null);}
   if(mode==='iso'){yaw=drag.yaw0-dx*0.5;pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,drag.pitch0+dy*0.3));}
   else{flatYaw=drag.flat0+(ptrAngle(e)-drag.a0);}   // grab the board and turn it
   scheduleRender();
@@ -871,15 +897,17 @@ function areaCells(a){const out=[],lv=state.levels[L],p=CATALOG[armed];
 function paintArea(){
   const a=drag&&drag.area;if(!a)return;
   if(a.sel){const cs=selCells(a),lv=state.levels[L],want=new Set(cs.filter(q=>lv.cells[q.r][q.c].riser).map(q=>q.r+','+q.c));
+    if(GLB.on)GLB.mark(new Map([...want].map(k=>[k,'selpick'])));
     document.querySelectorAll('#board .tgt[data-r]').forEach(el=>el.classList.toggle('selpick',want.has(el.dataset.r+','+el.dataset.c)));
     setStatus('Release to select '+want.size+' tile'+(want.size===1?'':'s')+(a.add?' (added to the selection)':''),want.size?'ok':'bad');return;}
   const cells=areaCells(a),want=new Map(cells.map(q=>[q.r+','+q.c,q]));
+  if(GLB.on)GLB.mark(new Map(cells.map(q=>[q.r+','+q.c,q.ok?'sweep':'skipped'])));
   document.querySelectorAll('#board .tgt[data-r]').forEach(el=>{const q=want.get(el.dataset.r+','+el.dataset.c);
     el.classList.toggle('sweep',!!(q&&q.ok));el.classList.toggle('skipped',!!(q&&!q.ok));});
   const n=cells.filter(q=>q.ok).length,occ=cells.filter(q=>q.occ).length,bad=cells.length-n-occ;
   setStatus(`Release to place ${n} × ${CATALOG[armed].name}`+(occ?` · ${occ} already filled, skipped`:'')+(bad?` · ${bad} blocked, skipped`:''),n?'ok':'bad');
 }
-function clearArea(){document.querySelectorAll('#board .sweep,#board .skipped,#board .selpick').forEach(el=>el.classList.remove('sweep','skipped','selpick'));}
+function clearArea(){if(GLB.on)GLB.mark(new Map());document.querySelectorAll('#board .sweep,#board .skipped,#board .selpick').forEach(el=>el.classList.remove('sweep','skipped','selpick'));}
 // On release of a select-drag: keep the swept cells that have a riser (empty cells have nothing to edit).
 function applySel(a){const lv=state.levels[L],got=selCells(a).filter(q=>lv.cells[q.r][q.c].riser);
   setSel(a.add?sels.concat(got.filter(q=>!isSel(q.r,q.c))):got);renderAll();
@@ -897,7 +925,7 @@ function applyArea(a){
 addEventListener('keydown',e=>{if(e.key==='Escape'&&drag&&drag.area&&drag.active){e.stopImmediatePropagation();drag=null;clearArea();setStatus('');suppressClick=true;setTimeout(()=>{suppressClick=false;},60);}},true);
 $('board').addEventListener('pointerup',endDrag);
 $('board').addEventListener('pointercancel',endDrag);
-$('board').addEventListener('dblclick',e=>{if(!e.target.closest('[data-r]'))resetView();});
+$('board').addEventListener('dblclick',e=>{if(!hitAt(e))resetView();});
 
 // The translucent widget on the board: risers and toppers placed so far, or the Complete badge.
 function renderFloor(){
@@ -1053,6 +1081,7 @@ const PANES={print:'Print list',inventory:'Inventory',cell:'Selected cell',rules
 // The panes share one dialog. The opener is remembered so focus returns to the menu button on close.
 let modalOpener=null;
 function openModal(name,opener){
+  if(name==='settings')applySettings();
   if(name==='inventory'){$('invsearch').value='';renderInventory();}
   document.querySelectorAll('#modal .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===name));
   $('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
@@ -1180,19 +1209,19 @@ $('search').addEventListener('input',renderPalette);
 // Click on the board: place the armed part on the clicked target, or select the cell when nothing is armed.
 $('board').addEventListener('click',e=>{
   if(suppressClick){suppressClick=false;return;}
-  const t=e.target.closest('[data-r]');if(!t)return;const r=+t.dataset.r,c=+t.dataset.c;
-  if(armed)doPlace({L,r,c,side:t.dataset.side});
+  const t=hitAt(e);if(!t)return;const {r,c}=t;
+  if(armed)doPlace({L,r,c,side:t.side});
   else{if(selMode||e.shiftKey||e.ctrlKey||e.metaKey)toggleSel(r,c);else setSel([{r,c}]);renderAll();}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bulk]');if(b&&!b.disabled)bulkAct(b.dataset.bulk);});
 $('selmode').addEventListener('click',()=>{selMode=!selMode;renderAll();setStatus(selMode?'Select mode: drag across tiles to select a block, click to add or remove one':'');});
 $('board').addEventListener('mousemove',e=>{
-  if(!armed||(drag&&drag.active))return;const t=e.target.closest('[data-r]');
-  const nh=t?{r:+t.dataset.r,c:+t.dataset.c,side:t.dataset.side}:null;
+  if(drag&&drag.active)return;const t=hitAt(e);GLB.hover(t);if(!armed)return;
+  const nh=t&&{r:t.r,c:t.c,side:t.side};
   if(JSON.stringify(nh)===JSON.stringify(hover))return;hover=nh; // CSS :hover paints the highlight, so no re-render here
   if(nh){const res=valid({L,r:nh.r,c:nh.c,side:nh.side});setStatus(res.ok?(res.removed.length?'Allowed, but removes: '+res.removed.join('; '):'Allowed: '+CATALOG[armed].name+' on '+cellName(nh.r,nh.c)+(nh.side?sideDesc(nh.side,nh.r,nh.c):'')):'Blocked: '+res.reason,res.ok?'ok':'bad');}else setStatus('');
 });
-$('board').addEventListener('mouseleave',()=>{if(hover){hover=null;setStatus('');}});
+$('board').addEventListener('mouseleave',()=>{GLB.hover(null);if(hover){hover=null;setStatus('');}});
 $('m2d').addEventListener('click',()=>setMode('2d'));
 $('miso').addEventListener('click',()=>setMode('iso'));
 $('vleft').addEventListener('click',()=>spinView(-1));
@@ -1272,7 +1301,7 @@ if(loadGone.length){save();toast('Removed from your saved layout, because the ru
 // ---------- settings (UI toggles; they act immediately) ----------
 let fpsOn=false;
 function applySettings(){
-  $('setfps').checked=showFps;$('setlabels').checked=showLabels;$('setheads').checked=showHeaders;document.querySelectorAll('[data-set]').forEach(el=>{el.checked=!hiddenSets.includes(PART_SETS[el.dataset.set].src);});
+  $('setfps').checked=showFps;$('setlabels').checked=showLabels;$('setheads').checked=showHeaders;$('setgl').checked=useGl;if(GLB.error){$('setgl').checked=false;$('setgl').disabled=true;$('glnote').textContent='Not available: this browser can\'t use the graphics card here, so the simpler drawing is used.';}document.querySelectorAll('[data-set]').forEach(el=>{el.checked=!hiddenSets.includes(PART_SETS[el.dataset.set].src);});
   $('fps').hidden=!showFps;
   if(showFps&&!fpsOn){fpsOn=true;let n=0,t0=performance.now();
     const tick=t=>{if(!showFps){fpsOn=false;return;}n++;if(t-t0>=500){$('fps').textContent=Math.round(n*1000/(t-t0))+' fps';n=0;t0=t;}requestAnimationFrame(tick);};
@@ -1283,6 +1312,7 @@ $('settabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]')
 $('settabs').addEventListener('keydown',e=>{e.stopPropagation();const t=[...$('settabs').children],i=t.indexOf(e.target),k={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:t.length-1}[e.key];if(k===undefined)return;e.preventDefault();showSetTab(t[(k+t.length)%t.length].dataset.cat,true);});
 $('setfps').addEventListener('change',e=>{showFps=e.target.checked;applySettings();save();});
 $('setlabels').addEventListener('change',e=>{showLabels=e.target.checked;renderBoard();save();});
+$('setgl').addEventListener('change',e=>{useGl=e.target.checked;renderBoard();save();});
 $('setheads').addEventListener('change',e=>{showHeaders=e.target.checked;renderBoard();save();});
 $('setsets').innerHTML=PART_SETS.map((x,i)=>{const n=Object.values(CATALOG).filter(p=>p.kind!=='accessory'&&p.src.includes(x.src)).length;
   return `<label class="setchk"><input type="checkbox" id="set-${i}" data-set="${i}"><span><b>${x.label}</b><small>${x.kit} (${x.src}) · ${n} parts</small></span></label>`;}).join('');
@@ -1292,7 +1322,7 @@ $('setsets').addEventListener('change',e=>{const x=PART_SETS[e.target.dataset.se
   save();renderPalette();});
 $('settingsbtn').addEventListener('click',()=>{if(!$('modal').hidden&&$('modal').dataset.pane==='settings')closeModal();else openModal('settings',$('settingsbtn'));});
 applySettings();
-window.__cf={zoom:()=>({lv:zoomLv,k:zv.k,x:zv.x,y:zv.y}),setZoom,get state(){return state;},setView:(y,p,f)=>{yaw=y;pitch=p;if(f!=null)flatYaw=f;renderBoard();},boxes:()=>lastBoxes,camInfo:()=>Object.assign({U,OX,OY,KS,GRID},cam),get yaw(){return yaw;},get pitch(){return pitch;},get flat(){return flatYaw;},get docked(){return docked;},reset:resetView,get mode(){return mode;},setMode,spin:spinView,render:renderBoard,place:(id,t)=>{armed=id;doPlace(Object.assign({L},t));armed=null;renderAll();}};
+window.__cf={gl:GLB,pick:(x,y)=>hitAt({clientX:x,clientY:y,type:'pointermove'}),arm:(id,rot)=>{armed=id;armedRot=rot||0;renderAll();},zoom:()=>({lv:zoomLv,k:zv.k,x:zv.x,y:zv.y}),setZoom,get state(){return state;},setView:(y,p,f)=>{yaw=y;pitch=p;if(f!=null)flatYaw=f;renderBoard();},boxes:()=>lastBoxes,camInfo:()=>Object.assign({U,OX,OY,KS,GRID},cam),get yaw(){return yaw;},get pitch(){return pitch;},get flat(){return flatYaw;},get docked(){return docked;},reset:resetView,get mode(){return mode;},setMode,spin:spinView,render:renderBoard,place:(id,t)=>{armed=id;doPlace(Object.assign({L},t));armed=null;renderAll();}};
 })();
 </script>
 </body>

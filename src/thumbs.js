@@ -77,8 +77,8 @@ function prismSvg(poly, z0, z1, P, dw, sideFill, topFill, o) {
 }
 // ---------- small drawing toolkit shared by the topper art and the thumbnails ----------
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = v => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => c(v).toString(16).padStart(2, '0')).join(''); }
-const _num = v => String(+(+v).toFixed(1));
-const _d = a => 'M' + a.map(q => _num(q[0]) + ' ' + _num(q[1])).join('L') + 'Z';
+const _num = v => '' + Math.round(v * 10) / 10;   // one decimal; toFixed() is many times slower, and this runs for every corner of every stone
+const _d = a => { let s = 'M'; for (let i = 0; i < a.length; i++) s += (i ? 'L' : '') + Math.round(a[i][0] * 10) / 10 + ' ' + Math.round(a[i][1] * 10) / 10; return s + 'Z'; };
 // Cuts a polygon down to the part inside a convex polygon (Sutherland-Hodgman). Stones are trimmed with this, so no clipPath ids are needed.
 function clipConvex(poly, clip) {
   const area = clip.reduce((a, p, i) => { const q = clip[(i + 1) % clip.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), sg = area > 0 ? 1 : -1;
@@ -269,22 +269,29 @@ const GOTHIC = (cx, w, spring, n) => {   // pointed arch outline (u, v), anticlo
 const WALL_TURN = 27;
 // tilt = how far the camera looks down: 35.264 is the classic isometric view. With plan set, the part is seen from straight above.
 const ISO_TILT = 35.2643897;
-function modeller(plan, S, ox, oy, turn, tilt) {
-  const A = (turn == null ? (plan ? 0 : 45) : turn) * Math.PI / 180, T = (tilt == null ? ISO_TILT : tilt) * Math.PI / 180, K = 1.2247449, cA = Math.cos(A), sA = Math.sin(A), KS = K * Math.sin(T), KC = K * Math.cos(T);
+// high = stretches heights (the board uses it so that walls end level with the floor beside them).
+// catcher = a list. When given, every 3D point goes into it and stands in the drawing as its number, all faces are kept and no light is applied;
+// the WebGL board (glboard.js) turns such a drawing back into 3D shapes.
+function modeller(plan, S, ox, oy, turn, tilt, high, catcher) {
+  const A = (turn == null ? (plan ? 0 : 45) : turn) * Math.PI / 180, T = (tilt == null ? ISO_TILT : tilt) * Math.PI / 180, K = 1.2247449, cA = Math.cos(A), sA = Math.sin(A), KS = K * Math.sin(T), ZS = high || 1, KC = K * Math.cos(T) * ZS;
   const box = [1e9, 1e9, -1e9, -1e9], size = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], solids = [];
-  const P = (x, y, z) => { const q = plan ? [ox + (x * cA - y * sA) * S, oy + (x * sA + y * cA) * S] : [ox + (x * cA - y * sA) * K * S, oy + (x * sA + y * cA) * KS * S - z * KC * S];
+  const P = catcher ? (x, y, z) => { catcher.push([x, y, z * ZS]); return [catcher.length - 1, 0]; } : (x, y, z) => { const q = plan ? [ox + (x * cA - y * sA) * S, oy + (x * sA + y * cA) * S] : [ox + (x * cA - y * sA) * K * S, oy + (x * sA + y * cA) * KS * S - z * KC * S];
     box[0] = Math.min(box[0], q[0]); box[1] = Math.min(box[1], q[1]); box[2] = Math.max(box[2], q[0]); box[3] = Math.max(box[3], q[1]);
     [x, y, z].forEach((v, i) => { size[i] = Math.min(size[i], v); size[i + 3] = Math.max(size[i + 3], v); }); return q; };
   // Which way a surface with outward direction n = [x, y, z] faces: above 0 = towards the viewer
-  const toward = (nx, ny, nz) => plan ? (nz || 0) : (nx * sA + ny * cA) * Math.cos(T) + (nz || 0) * Math.sin(T);
+  const toward = (nx, ny, nz) => catcher ? 1 : plan ? (nz || 0) : (nx * sA + ny * cA) * Math.cos(T) + (nz || 0) / ZS * Math.sin(T);
   // Light comes from the left of the picture, whichever way the part is turned
-  const across = n => n[0] * cA - n[1] * sA, lit = n => .73 - .11 * Math.max(-1, Math.min(1, across(n) * 2.3)), litSoft = n => .73 - .1556 * across(n);
+  const across = n => n[0] * cA - n[1] * sA, lit = n => catcher ? .73 : .73 - .11 * Math.max(-1, Math.min(1, across(n) * 2.3)), litSoft = n => catcher ? .73 : .73 - .1556 * across(n);
   const face = (pts, fill, line) => `<path d="${_d(pts)}" fill="${fill}"${line === false ? '' : EDGE}/>`;
   const M = { plan, P, face, toward, lit, litSoft };
-  M.add = (b, draw) => { solids.push({ b, draw }); };
+  if (catcher) M.curved = (w, u, v, bend) => { Object.assign(catcher[w[0]], { u, v, bend }); };   // a point on a curved face also remembers its place on the unrolled face
+  let group = 0;
+  M.add = (b, draw) => { solids.push({ b, draw, group }); };
+  // Everything added from here on belongs to the next separate piece (see boardPieces)
+  M.split = () => { group++; };
   // A flat upright face you can decorate. u runs left to right as seen from outside, v is height. shift = how a point set back into the face appears to move.
   const wallFace = (at, w, n) => { const U = [n[1], -n[0]], sx = v => (v[0] * cA - v[1] * sA) * K, sy = v => (v[0] * sA + v[1] * cA) * KS, I = [-n[0], -n[1]], d = sx(I) / (Math.abs(sx(U)) < 1e-6 ? 1e-6 : sx(U)), l = lit(n);
-    return { at, w, n, shift: [d, (d * sy(U) - sy(I)) / KC], lit: () => l, seen: !plan && toward(n[0], n[1], 0) > 1e-6 }; };
+    return { at, w, n, shift: catcher ? [0, 0] : [d, (d * sy(U) - sy(I)) / KC], lit: () => l, seen: !plan && toward(n[0], n[1], 0) > 1e-6 }; };
   M.wallFace = wallFace;
   M.sides = (x0, y0, x1, y1) => ({
     front: wallFace((u, v) => P(x0 + u, y1, v), x1 - x0, [0, 1]), right: wallFace((u, v) => P(x1, y1 - u, v), y1 - y0, [1, 0]),
@@ -293,16 +300,23 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   const mid = pts => pts.reduce((a, q) => a + q[0], 0) / pts.length;
   // Stonework over a face, trimmed to the convex polygon reg (u, v)
   M.stone = (f, reg, col, seed, o) => {
-    o = o || {}; const w = inkwell(), us = reg.map(q => q[0]), vs = reg.map(q => q[1]);
+    o = o || {}; if (M.light) return lightStone(f, reg, col, o); const w = inkwell(), us = reg.map(q => q[0]), vs = reg.map(q => q[1]);
     if (!o.bare) w.add(shade(col, f.lit(mid(reg)) * .62), map(f, reg));
     bricks(Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs), seed, o.row || .078, o.brick || .15, o.gap || .013, (b, t) => { const c = clipConvex(b, reg); if (c) w.add(shade(col, f.lit(mid(c)) * TONES[t] * 1.04), map(f, f.curve ? densify(c) : c)); });
     return w.svg();
+  };
+  // The quick version for a board that is being turned: one plain face with its courses ruled across, instead of every stone
+  const lightStone = (f, reg, col, o) => {
+    if (o.bare) return ''; const l = f.lit(mid(reg)), row = (o.row || .078) * 2, vs = reg.map(q => q[1]), us = reg.map(q => q[0]), a = Math.min(...us), b = Math.max(...us), top = Math.max(...vs); let d = '';
+    if (!f.curve) for (let v = Math.min(...vs) + row; v < top - .02; v += row) d += 'M' + f.at(a, v).map(_num).join(' ') + 'L' + f.at(b, v).map(_num).join(' ');
+    return `<path fill="${shade(col, l * .94)}" d="${_d(map(f, reg))}"${o.noLine ? '' : EDGE}/>` + (d && reg.length === 4 && reg[0][1] === reg[1][1] && reg[2][1] === reg[3][1] ? `<path d="${d}" fill="none" stroke="${shade(col, l * .7)}" stroke-width=".8"/>` : '');
   };
   const densify = c => c.flatMap((q, i) => { const n = c[(i + 1) % c.length], k = Math.ceil(Math.abs(n[0] - q[0]) / .06); return Array.from({ length: Math.max(1, k) }, (_, j) => [q[0] + (n[0] - q[0]) * j / Math.max(1, k), q[1] + (n[1] - q[1]) * j / Math.max(1, k)]); });
   // A pointed arch with a ring of voussoirs round a recess. o.fill: 'brick' | 'door' | 'bars'; o.reg trims it (half arches at a wall's end).
   M.arch = (f, cx, w, spring, col, o) => {
     o = o || {}; const t = o.t || .03, reg = o.reg || _sq(0, 0, f.w, 9), cut = a => a && clipConvex(a, reg), out = inkwell(), lit = f.lit(cx);
     const A = GOTHIC(cx, w + 2 * t, spring, 6), B = GOTHIC(cx, w, spring, 6);
+    if (M.light) { out.add(shade(col, lit * 1.16), map(f, cut(A))); out.add(shade(col, lit * .55), map(f, cut(B))); return out.svg(); }
     out.add(shade(col, lit * .45), map(f, cut(A)));
     const jamb = (a, b) => { const n = Math.max(1, Math.round(spring / .045)); return Array.from({ length: n }, (_, i) => [[a, spring * i / n + .004], [b, spring * i / n + .004], [b, spring * (i + 1) / n - .004], [a, spring * (i + 1) / n - .004]]); };
     jamb(cx - w / 2 - t, cx - w / 2).concat(jamb(cx + w / 2, cx + w / 2 + t)).forEach((q, i) => out.add(shade(col, lit * (i % 2 ? 1.22 : 1.1)), map(f, cut(q))));
@@ -328,10 +342,10 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   M.disc = (f, cu, cv, r, fill, line) => face(map(f, _circ(cu, cv, r, 22)), fill, line);
   M.quad = (f, u0, v0, u1, v1, fill, line) => face(map(f, _sq(u0, v0, u1, v1)), fill, line);
   // The iron ring on each pillar
-  M.ring = (f, u, v, col) => { const c = shade(PART_COL.pipe, f.lit(u) * .55), q = f.at(u, v), pt = _circ(u, v, .017, 12); return `<path d="${_d(map(f, pt))}" fill="none" stroke="${c}" stroke-width="1.1"/>` + `<circle cx="${_num(q[0])}" cy="${_num(q[1] - 2)}" r=".9" fill="${c}"/>`; };
+  M.ring = (f, u, v, col) => { if (M.light) return ''; const c = shade(PART_COL.pipe, f.lit(u) * .55), q = f.at(u, v), pt = _circ(u, v, .017, 12); return `<path d="${_d(map(f, pt))}" fill="none" stroke="${c}" stroke-width="1.1"/>` + `<circle cx="${_num(q[0])}" cy="${_num(q[1] - 2)}" r=".9" fill="${c}"/>`; };
   // openLOCK clip slots: three small openings low on a face, centred on each u. Measured on the printed parts' STL files (1 unit = 6 inches):
   // 5 to 9 mm above the base, 3.4 mm wide, 5.2 mm apart, in the middle of every 3 inches of face. The small icons keep their slightly larger slots.
-  M.slots = (f, us) => { const [step, half, z0, z1] = M.exact ? [.034, .0115, .033, .059] : [.036, .014, .045, .085];
+  M.slots = (f, us) => { if (M.light) return ''; const [step, half, z0, z1] = M.exact ? [.034, .0115, .033, .059] : [.036, .014, .045, .085];
     return us.map(u => [-1, 0, 1].map(i => M.quad(f, u + i * step - half, z0, u + i * step + half, z1, SLOT, false)).join('')).join(''); };
   // A box. o.stone = seed for stonework on its upright faces; o.flat = names of faces left smooth (the backs that meet a riser);
   // o.front / o.right / o.back / o.left(face) add art to that face; o.skip = faces not drawn; o.top() adds art to the lid.
@@ -341,13 +355,13 @@ function modeller(plan, S, ox, oy, turn, tilt) {
       let s = ''; const F = M.sides(x0, y0, x1, y1);
       ['front', 'right', 'back', 'left'].forEach((k, i) => { const f = F[k]; if (!f.seen || skip.includes(k)) return;
         const reg = _sq(0, z0, f.w, z1);
-        s += o.stone != null && !flat.includes(k) ? M.stone(f, reg, col, o.stone + i * 7, o) + (o.noLine ? '' : face(map(f, reg), 'none')) : face(map(f, reg), shade(col, f.lit())); });
+        s += o.stone != null && !flat.includes(k) ? M.stone(f, reg, col, o.stone + i * 7, o) + (o.noLine || M.light ? '' : face(map(f, reg), 'none')) : face(map(f, reg), shade(col, f.lit())); });
       ['front', 'right', 'back', 'left'].forEach(k => { if (F[k].seen && o[k]) s += o[k](F[k]); });
       if (!o.noTop) s += face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], shade(col, (o.lid || TOP) + (plan ? (z1 - .4) * .25 : 0)));
       return s + (o.top ? o.top() : '');
-    });
+    }, true);
   };
-  M.pyramid = (x0, y0, x1, y1, z, h, col) => M.add([x0, y0, z, x1, y1, z + h], () => { const c = P((x0 + x1) / 2, (y0 + y1) / 2, z + h), a = P(x0, y0, z), b = P(x1, y0, z), d = P(x1, y1, z), e = P(x0, y1, z), w = (x1 - x0) / 2;
+  M.pyramid = (x0, y0, x1, y1, z, hp, col, h = high ? hp * 1.2 / ZS : hp) => M.add([x0, y0, z, x1, y1, z + h], () => { const c = P((x0 + x1) / 2, (y0 + y1) / 2, z + h), a = P(x0, y0, z), b = P(x1, y0, z), d = P(x1, y1, z), e = P(x0, y1, z), w = (x1 - x0) / 2;
     return [[a, b, 0, -1, 1.1], [e, a, -1, 0, 1.35], [b, d, 1, 0, .75], [d, e, 0, 1, .95]].map(([p, q, nx, ny, t]) => plan ? face([p, q, c], shade(col, t), false) : toward(nx * h, ny * h, w) > 0 ? face([p, q, c], shade(col, .62 + (lit([nx, ny]) - .62) / .22 * .38)) : '').join(''); });
   // A pillar with an overhanging cap and a pointed finial. o.wall = [face, line, height]: the wall it stands against, so only what
   // sticks out is drawn up to the wall's height: 'y' means the wall fills y0 to line, 'x' means it fills x0 to line.
@@ -364,6 +378,12 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   };
   // Coping stones along the top of a wall. axis 'x' or 'y'; a..b along it; c..d across it.
   M.coping = (axis, a, b, c, d, z, col, seed, spikes) => {
+    if (M.light) {   // one strip instead of separate stones, with all its spikes in a few shapes
+      const n = Math.max(1, Math.round((b - a) / .115)), w = (b - a) / n, q = axis === 'x' ? [a, c, b, d] : [c, a, d, b], k = .026, h = .054 / ZS, z1 = z + .038;
+      M.box(q[0], q[1], z, q[2], q[3], z1, col, { top: () => { if (!spikes) return ''; const out = inkwell();
+        for (let i = 0; i < n; i++) { const t = a + (i + .5) * w, m = (c + d) / 2, [x, y] = axis === 'x' ? [t, m] : [m, t], tip = P(x, y, z1 + h), v = [[-k, -k], [k, -k], [k, k], [-k, k]].map(e => P(x + e[0], y + e[1], z1));
+          [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach((e, j) => { if (toward(e[0] * h, e[1] * h, k) > 0) out.add(shade(col, .62 + (lit(e) - .62) / .22 * .38), [v[j], v[(j + 1) % 4], tip]); }); }
+        return out.svg(); } }); return; }
     const n = Math.max(1, Math.round((b - a) / (spikes ? .115 : .085))), w = (b - a) / n, r = rnd(seed + 21); r();
     for (let i = 0; i < n; i++) { const h = .028 + r() * .02, u0 = a + i * w + .003, u1 = a + (i + 1) * w - .003, cc = shade(col, .97 + r() * .1), q = axis === 'x' ? [u0, c, u1, d] : [c, u0, d, u1];
       M.box(q[0], q[1], z, q[2], q[3], z + h, cc);
@@ -390,7 +410,11 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   // One loose box drawn straight away (used inside frames)
   M.block = (x0, y0, z0, x1, y1, z1, col) => { const F = M.sides(x0, y0, x1, y1); return ['front', 'right', 'back', 'left'].map(k => F[k].seen ? M.quad(F[k], 0, z0, F[k].w, z1, shade(col, F[k].lit())) : '').join('') + face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], shade(col, TOP)); };
   // Draws all solids, back to front: for boxes that don't overlap, whichever is nearer the viewer along x, y or z goes on top.
-  M.svg = () => {
+  M.svg = which => {
+    const all = solids, list = which == null ? all : all.filter(q => q.group === which); return drawSolids(list);
+  };
+  M.each = () => solids.map(q => q.draw());   // one drawing per solid, unsorted
+  const drawSolids = solids => {
     const n = solids.length, after = solids.map(() => []), wait = solids.map(() => 0), E = 1e-6, key = s => plan ? s.b[5] : ((s.b[0] + s.b[3]) * sA + (s.b[1] + s.b[4]) * cA) * Math.SQRT2 + s.b[2] + s.b[5];
     if (plan) return solids.map((s, i) => ({ s, i })).sort((a, b) => key(a.s) - key(b.s) || a.i - b.i).map(q => q.s.draw()).join('');
     const hits = (a, b) => { const f = q => { const v = [[0, 1], [3, 1], [0, 4], [3, 4]].map(([i, j]) => q[i] * cA - q[j] * sA); return [Math.min(...v), Math.max(...v)]; }, A = f(a), B = f(b); return A[0] < B[1] - E && B[0] < A[1] - E; };   // do they share any horizontal extent on screen?
@@ -403,7 +427,7 @@ function modeller(plan, S, ox, oy, turn, tilt) {
       done[k] = true; out.push(solids[k].draw()); after[k].forEach(j => wait[j]--); }
     return out.join('');
   };
-  M.bounds = box; M.size = size;
+  M.bounds = box; M.size = size; M.solids = solids;
   return M;
 }
 
@@ -482,24 +506,28 @@ function modelWall(M, p) {
 }
 // --- 6in Stair Wall: a flight coming straight out of the wall between two sloping parapets
 function modelStairWall(M, p) {
-  const col = PART_COL.wall, T = WALL_T, H = WALL_H, n = 8, L = .56, d = L / n, rise = H / n, sa = .35, sb = .65, pw = .085, wallRegs = _sq(0, 0, 1, H);
-  M.box(0, 0, 0, 1, T, H, col, { stone: 4, noTop: true, flat: ['back'], back: f => M.slots(f, [.25, .75]), front: f => M.arch(f, -.01, .17, .2, col, { reg: wallRegs, t: .034 }) + M.arch(f, 1.01, .17, .2, col, { reg: wallRegs, t: .034 }) });
+  const col = PART_COL.wall, T = WALL_T, H = WALL_H, n = 8, y1 = M.board ? .004 : T, L = M.board ? .5 : .56, d = L / n, rise = H / n, sa = .35, sb = .65, pw = .085, wallRegs = _sq(0, 0, 1, H);
+  if (M.board) {   // measured on the part: the steps cut right through the wall to the riser, and stick out 95 mm in all
+    M.add([0, 0, 0, 1, .001, H], () => { const f = M.sides(0, 0, 1, T).back; return f.seen ? M.quad(f, 0, 0, 1, H, shade(col, f.lit())) + M.slots(f, [.25, .75]) : ''; });
+    M.box(0, .001, 0, sa - pw, T, H, col, { stone: 4, noTop: true, skip: ['back', 'right'], front: f => M.arch(f, -.01, .17, .2, col, { reg: _sq(0, 0, sa - pw, H), t: .034 }) });
+    M.box(sb + pw, .001, 0, 1, T, H, col, { stone: 5, noTop: true, skip: ['back', 'left'], front: f => M.arch(f, f.w + .01, .17, .2, col, { reg: _sq(0, 0, f.w, H), t: .034 }) });
+  } else M.box(0, 0, 0, 1, T, H, col, { stone: 4, noTop: true, flat: ['back'], back: f => M.slots(f, [.25, .75]), front: f => M.arch(f, -.01, .17, .2, col, { reg: wallRegs, t: .034 }) + M.arch(f, 1.01, .17, .2, col, { reg: wallRegs, t: .034 }) });
   M.coping('x', 0, .085, 0, T + (M.exact ? 0 : .012), H, col, 2, true); M.coping('x', .915, 1, 0, T + (M.exact ? 0 : .012), H, col, 3, true);
-  M.box(sa, 0, H, sb, T, H + .004, shade(col, 1.05));
+  if (!M.board) M.box(sa, 0, H, sb, T, H + .004, shade(col, 1.05));
   [[.085, .265], [.735, .915]].forEach(([a, b], i) => M.pillar(a, 0, b, T + WALL_P, H + .085, col, 24 + i, { wall: ['y', T, H], front: f => M.ring(f, .09, .3, col) }));
   for (let i = 0; i < n; i++) {   // step 0 is the top one
-    const y0 = T + i * d, z = H - i * rise, c = shade(col, 1.12);
+    const y0 = y1 + i * d, z = H - i * rise, c = shade(col, 1.12);
     M.box(sa, y0, 0, sb, y0 + d, z, c, { skip: ['right', 'left', 'back'], lid: 1.2, front: f => { let s = ''; const k = i % 2 ? [.1, .2] : [.06, .16, .25]; k.forEach(u => { const a = f.at(u, z), b = f.at(u, z - rise); s += `<path d="M${a.map(_num).join(' ')}L${b.map(_num).join(' ')}" stroke="rgba(0,0,0,.4)" stroke-width=".7"/>`; }); const a = f.at(0, z - rise), b = f.at(sb - sa, z - rise); return s + `<path d="M${a.map(_num).join(' ')}L${b.map(_num).join(' ')}" stroke="rgba(0,0,0,.5)" stroke-width="1.1"/>`; } });
   }
   // sloping parapets: side walls whose tops follow the steps
-  const yE = T + L, top = y => H + .075 - (y - T) / L * (H - .06);
+  const yE = y1 + L, top = y => H + .075 - (y - y1) / L * (H - .06);
   [[sa - pw, sa], [sb, sb + pw]].forEach(([a, b], i) => {
-    M.add([a, T, 0, b, yE, H + .08], () => {
-      let s = ''; const F = M.sides(a, T, b, yE), R = F.right, Q = F.left, reg = [[0, 0], [L, 0], [L, top(T)], [0, top(yE)]], regL = [[0, 0], [L, 0], [L, top(yE)], [0, top(T)]];
+    M.add([a, y1, 0, b, yE, H + .08], () => {
+      let s = ''; const F = M.sides(a, y1, b, yE), R = F.right, Q = F.left, reg = [[0, 0], [L, 0], [L, top(y1)], [0, top(yE)]], regL = [[0, 0], [L, 0], [L, top(yE)], [0, top(y1)]];
       if (R.seen) { s += M.stone(R, reg, col, 31 + i); if (i) s += M.arch(R, L - .13, .15, .15, col, { t: .03 }); s += M.face(reg.map(q => R.at(...q)), 'none'); }
       if (Q.seen) { s += M.stone(Q, regL, col, 33 + i); if (!i) s += M.arch(Q, .13, .15, .15, col, { t: .03 }); s += M.face(regL.map(q => Q.at(...q)), 'none'); }
-      if (F.back.seen) s += M.quad(F.back, 0, 0, b - a, top(T), shade(col, F.back.lit()));
-      const k = 6; for (let j = 0; j < k; j++) { const y0 = T + j * L / k, y2 = y0 + L / k, o = .012, q = (x, y) => M.P(x, y, top(y) + .012);   // coping blocks with a stud on each
+      if (F.back.seen) s += M.quad(F.back, 0, 0, b - a, top(y1), shade(col, F.back.lit()));
+      const k = 6; for (let j = 0; j < k; j++) { const y0 = y1 + j * L / k, y2 = y0 + L / k, o = .012, q = (x, y) => M.P(x, y, top(y) + .012);   // coping blocks with a stud on each
         s += M.face([q(a - o, y0), q(b + o, y0), q(b + o, y2), q(a - o, y2)], shade(col, j % 2 ? 1.2 : 1.32)); const cx = (a + b) / 2, cy = (y0 + y2) / 2; s += M.face([q(cx - .018, cy), q(cx, cy - .018), q(cx + .018, cy), q(cx, cy + .018)], shade(col, .95), false); }
       return s;
     });
@@ -526,31 +554,34 @@ function modelStairsAlong(M, p) {
 }
 // --- square corners
 function modelCorner(M, p) {
-  const col = PART_COL.wall, T = WALL_T, H = WALL_H, L = .74, P1 = WALL_P, slot = u => f => M.slots(f, [u]), ring = f => M.ring(f, .09, .3, col);
-  if (p.glyph === 'cornerIn') {   // seen from inside the angle; the two outsides meet the risers
-    M.box(0, 0, 0, L, T, H, col, { stone: 4, noTop: true, flat: ['back'], skip: ['left'], back: slot(L - .37), front: f => M.arch(f, L + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, L, H) }) });
-    M.box(0, T, 0, T, L, H, col, { stone: 6, noTop: true, skip: ['left'], left: () => { const f = M.sides(0, 0, T, L).left; return M.quad(f, 0, 0, L, H, shade(col, f.lit())) + M.slots(f, [.37]); }, right: r => M.arch(r, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, L - T, H) }) });
-    M.coping('x', 0, .25, 0, T, H, col, 2, true); M.coping('x', .45, L, 0, T, H, col, 3, true); M.coping('y', T, .25, 0, T, H, col, 4, true); M.coping('y', .45, L, 0, T, H, col, 5, true);
-    M.pillar(.26, 0, .44, T + P1, H + .085, col, 24, { wall: ['y', T, H], front: ring });
-    M.pillar(0, .26, T + P1, .44, H + .085, col, 26, { wall: ['x', T, H], right: ring });
+  const col = PART_COL.wall, T = WALL_T, H = WALL_H, inner = p.glyph === 'cornerIn', L = !M.board ? .74 : inner ? .5 : .5 + WALL_T, [p0, p1] = !M.board ? [.26, .44] : [.21, .39], P1 = WALL_P, slot = u => f => M.slots(f, [u]), ring = f => M.ring(f, .09, .3, col);
+  if (inner) {   // seen from inside the angle; the two outsides meet the risers
+    M.box(0, 0, 0, L, T, H, col, { stone: 4, noTop: true, flat: ['back'], skip: ['left'], back: slot(M.board ? .25 : L - .37), front: f => M.arch(f, L + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, L, H) }) });
+    M.box(0, T, 0, T, L, H, col, { stone: 6, noTop: true, skip: ['left'], left: () => { const f = M.sides(0, 0, T, L).left; return M.quad(f, 0, 0, L, H, shade(col, f.lit())) + M.slots(f, [M.board ? .25 : .37]); }, right: r => M.arch(r, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, L - T, H) }) });
+    M.coping('x', 0, p0 - .01, 0, T, H, col, 2, true); M.coping('x', p1 + .01, L, 0, T, H, col, 3, true); M.coping('y', T, p0 - .01, 0, T, H, col, 4, true); M.coping('y', p1 + .01, L, 0, T, H, col, 5, true);
+    M.pillar(p0, 0, p1, T + P1, H + .085, col, 24, { wall: ['y', T, H], front: ring });
+    M.pillar(0, p0, T + P1, p1, H + .085, col, 26, { wall: ['x', T, H], right: ring });
   } else {   // seen from outside: the corner points at you, and the insides of the two legs meet the riser
-    const a = L - T, c = a - .02;
-    M.box(0, a, 0, c, L, H, col, { stone: 4, noTop: true, flat: ['back'], back: slot(.25), front: f => M.arch(f, .46, .17, .2, col, { t: .034 }) + M.arch(f, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
-    M.box(a, 0, 0, L, c, H, col, { stone: 6, noTop: true, flat: ['left'], left: slot(c - .25), right: r => M.arch(r, .14, .17, .2, col, { t: .034 }) + M.arch(r, c + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
-    M.coping('x', 0, .12, a, L, H, col, 2, true); M.coping('x', .3, c - .01, a, L, H, col, 3, true); M.coping('y', 0, .12, a, L, H, col, 4, true); M.coping('y', .3, c - .01, a, L, H, col, 5, true);
+    const a = L - T, c = a - .02, mid = M.board ? (.3 + c) / 2 : .46;
+    M.box(0, a, 0, c, L, H, col, { stone: 4, noTop: true, flat: ['back'], back: slot(.25), front: f => M.arch(f, mid, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) + M.arch(f, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
+    M.coping('x', 0, .12, a, L, H, col, 2, true); M.coping('x', .3, c - .01, a, L, H, col, 3, true);
     M.pillar(.12, a, .3, L + P1, H + .085, col, 24, { wall: ['y', L, H], front: ring });
+    M.split();
+    M.box(a, 0, 0, L, c, H, col, { stone: 6, noTop: true, flat: ['left'], left: slot(c - .25), right: r => M.arch(r, c - mid, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) + M.arch(r, c + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
+    M.coping('y', 0, .12, a, L, H, col, 4, true); M.coping('y', .3, c - .01, a, L, H, col, 5, true);
     M.pillar(a, .12, L + P1, .3, H + .085, col, 26, { wall: ['x', L, H], right: ring });
+    M.split();
     M.pillar(c, c, L + .045, L + .045, H + .03, col, 28, {});
   }
 }
 // --- Round Corner Wall: the curve faces the viewer, the hollow side meets the riser
 function modelRoundWall(M, p) {
-  const col = PART_COL.wall, R = .66, T = WALL_T, H = WALL_H, tl = .1, arc = R * Math.PI / 2, W = arc + 2 * tl;
+  const col = PART_COL.wall, T = WALL_T, R = M.board ? ROUND_R + T : .66, leg = M.board ? .26 : .16, H = WALL_H, tl = .1, arc = R * Math.PI / 2, W = arc + 2 * tl;
   const angle = u => Math.max(0, Math.min(Math.PI / 2, (u - tl) / R)), norm = u => [Math.sin(angle(u)), Math.cos(angle(u))];
   const pos = (u, rad) => { if (u < tl) return [u - tl, rad]; if (u > tl + arc) return [rad, tl + arc - u]; const a = (u - tl) / R; return [rad * Math.sin(a), rad * Math.cos(a)]; };
-  const curve = shift => ({ curve: true, w: W, shift, at: (u, v) => { const q = pos(u, R); return M.P(q[0], q[1], v); }, lit: u => M.litSoft(norm(u)) });
+  const curve = shift => ({ curve: true, w: W, shift, at: (u, v) => { const q = pos(u, R), w = M.P(q[0], q[1], v); if (M.curved) M.curved(w, u, v, t => pos(t, R)); return w; }, lit: u => M.litSoft(norm(u)) });
   const c1 = shade(col, 1.03), slot = f => M.slots(f, [.08]), ring = f => M.ring(f, .085, .3, col);
-  M.box(-tl - .16, R - T, 0, -tl, R, H, col, { stone: 3, noTop: true, flat: ['back'], back: slot }); M.box(R - T, -tl - .16, 0, R, -tl, H, col, { stone: 4, noTop: true, flat: ['left'], left: slot });
+  M.box(-tl - leg, R - T, 0, -tl, R, H, col, { stone: 3, noTop: true, flat: ['back'], back: slot }); M.box(R - T, -tl - leg, 0, R, -tl, H, col, { stone: 4, noTop: true, flat: ['left'], left: slot });
   M.pillar(-tl - .17, R - T, -tl, R + WALL_P, H + .085, col, 24, { wall: ['y', R, H], front: ring });
   M.pillar(R - T, -tl - .17, R + WALL_P, -tl, H + .085, col, 26, { wall: ['x', R, H], right: ring });
   // the curve itself, in short lengths drawn far to near; each has an outer face, a smooth inner face and one coping stone
@@ -657,6 +688,9 @@ function drawPart(p, plan) {
   return M.svg();
 }
 const thumbIso = p => drawPart(p, false), thumbTop = p => drawPart(p, true);
+// ---------- walls and stairs on the 3D board ----------
+// On the board a wall's body ends level with the floor it stands beside (riser plus topper), as the printed walls do.
+const FLOOR_Z = .46, BOARD_HIGH = FLOOR_Z / WALL_H;
 // The part from any angle. o = {turn, tilt, top, size, standalone}: turn in degrees (icons use partTurn(p), 0 for top), tilt 5 to 80
 // (icons use ISO_TILT), top = from straight above. The part keeps one size and place while it turns. Not cached.
 const _sizeCache = new Map();

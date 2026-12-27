@@ -158,6 +158,7 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
         <div class="setlist" id="setcat-ui" data-cat="ui" role="tabpanel" aria-labelledby="settab-ui">
           <label class="setrow"><span><b>FPS counter</b><small>Show the frame rate under the floor badge.</small></span><input type="checkbox" id="setfps" role="switch"></label>
           <label class="setrow"><span><b>Row and column headers</b><small>Show the letters (A-H) and numbers (1-8) along the board edges.</small></span><input type="checkbox" id="setheads" role="switch" checked></label>
+          <label class="setrow"><span><b>3D graphics</b><small id="glnote">Draw the isometric board with the graphics card (WebGL), with detailed walls. Turn off for the simpler drawing.</small></span><input type="checkbox" id="setgl" role="switch" checked></label>
           <label class="setrow"><span><b>Grid labels</b><small>Show the cell names (A1, A2 ...) on the board.</small></span><input type="checkbox" id="setlabels" role="switch" checked></label>
           <fieldset class="setgrp"><legend>Part sets</legend><small>Choose which sets show in the parts list and inventory. Parts already on the board stay there.</small><div id="setsets"></div></fieldset>
         </div>
@@ -276,6 +277,7 @@ button:disabled{opacity:.4;cursor:default}
 .hint{color:var(--mute);margin-bottom:6px;font-size:13px}
 #board{width:100%;max-height:72vh;display:block;margin:0 auto;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #board.dragging{cursor:grabbing}
+#board{position:relative;z-index:1}#glboard{position:absolute;pointer-events:none}#glboard[hidden]{display:none}
 #board.dragging .tgt,#board.dragging .etgt{pointer-events:none}
 .stagebar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .stagebar .hint{margin:0;flex:1;min-width:240px}
@@ -793,8 +795,8 @@ function prismSvg(poly, z0, z1, P, dw, sideFill, topFill, o) {
 }
 // ---------- small drawing toolkit shared by the topper art and the thumbnails ----------
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = v => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => c(v).toString(16).padStart(2, '0')).join(''); }
-const _num = v => String(+(+v).toFixed(1));
-const _d = a => 'M' + a.map(q => _num(q[0]) + ' ' + _num(q[1])).join('L') + 'Z';
+const _num = v => '' + Math.round(v * 10) / 10;   // one decimal; toFixed() is many times slower, and this runs for every corner of every stone
+const _d = a => { let s = 'M'; for (let i = 0; i < a.length; i++) s += (i ? 'L' : '') + Math.round(a[i][0] * 10) / 10 + ' ' + Math.round(a[i][1] * 10) / 10; return s + 'Z'; };
 // Cuts a polygon down to the part inside a convex polygon (Sutherland-Hodgman). Stones are trimmed with this, so no clipPath ids are needed.
 function clipConvex(poly, clip) {
   const area = clip.reduce((a, p, i) => { const q = clip[(i + 1) % clip.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), sg = area > 0 ? 1 : -1;
@@ -985,22 +987,29 @@ const GOTHIC = (cx, w, spring, n) => {   // pointed arch outline (u, v), anticlo
 const WALL_TURN = 27;
 // tilt = how far the camera looks down: 35.264 is the classic isometric view. With plan set, the part is seen from straight above.
 const ISO_TILT = 35.2643897;
-function modeller(plan, S, ox, oy, turn, tilt) {
-  const A = (turn == null ? (plan ? 0 : 45) : turn) * Math.PI / 180, T = (tilt == null ? ISO_TILT : tilt) * Math.PI / 180, K = 1.2247449, cA = Math.cos(A), sA = Math.sin(A), KS = K * Math.sin(T), KC = K * Math.cos(T);
+// high = stretches heights (the board uses it so that walls end level with the floor beside them).
+// catcher = a list. When given, every 3D point goes into it and stands in the drawing as its number, all faces are kept and no light is applied;
+// the WebGL board (glboard.js) turns such a drawing back into 3D shapes.
+function modeller(plan, S, ox, oy, turn, tilt, high, catcher) {
+  const A = (turn == null ? (plan ? 0 : 45) : turn) * Math.PI / 180, T = (tilt == null ? ISO_TILT : tilt) * Math.PI / 180, K = 1.2247449, cA = Math.cos(A), sA = Math.sin(A), KS = K * Math.sin(T), ZS = high || 1, KC = K * Math.cos(T) * ZS;
   const box = [1e9, 1e9, -1e9, -1e9], size = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], solids = [];
-  const P = (x, y, z) => { const q = plan ? [ox + (x * cA - y * sA) * S, oy + (x * sA + y * cA) * S] : [ox + (x * cA - y * sA) * K * S, oy + (x * sA + y * cA) * KS * S - z * KC * S];
+  const P = catcher ? (x, y, z) => { catcher.push([x, y, z * ZS]); return [catcher.length - 1, 0]; } : (x, y, z) => { const q = plan ? [ox + (x * cA - y * sA) * S, oy + (x * sA + y * cA) * S] : [ox + (x * cA - y * sA) * K * S, oy + (x * sA + y * cA) * KS * S - z * KC * S];
     box[0] = Math.min(box[0], q[0]); box[1] = Math.min(box[1], q[1]); box[2] = Math.max(box[2], q[0]); box[3] = Math.max(box[3], q[1]);
     [x, y, z].forEach((v, i) => { size[i] = Math.min(size[i], v); size[i + 3] = Math.max(size[i + 3], v); }); return q; };
   // Which way a surface with outward direction n = [x, y, z] faces: above 0 = towards the viewer
-  const toward = (nx, ny, nz) => plan ? (nz || 0) : (nx * sA + ny * cA) * Math.cos(T) + (nz || 0) * Math.sin(T);
+  const toward = (nx, ny, nz) => catcher ? 1 : plan ? (nz || 0) : (nx * sA + ny * cA) * Math.cos(T) + (nz || 0) / ZS * Math.sin(T);
   // Light comes from the left of the picture, whichever way the part is turned
-  const across = n => n[0] * cA - n[1] * sA, lit = n => .73 - .11 * Math.max(-1, Math.min(1, across(n) * 2.3)), litSoft = n => .73 - .1556 * across(n);
+  const across = n => n[0] * cA - n[1] * sA, lit = n => catcher ? .73 : .73 - .11 * Math.max(-1, Math.min(1, across(n) * 2.3)), litSoft = n => catcher ? .73 : .73 - .1556 * across(n);
   const face = (pts, fill, line) => `<path d="${_d(pts)}" fill="${fill}"${line === false ? '' : EDGE}/>`;
   const M = { plan, P, face, toward, lit, litSoft };
-  M.add = (b, draw) => { solids.push({ b, draw }); };
+  if (catcher) M.curved = (w, u, v, bend) => { Object.assign(catcher[w[0]], { u, v, bend }); };   // a point on a curved face also remembers its place on the unrolled face
+  let group = 0;
+  M.add = (b, draw) => { solids.push({ b, draw, group }); };
+  // Everything added from here on belongs to the next separate piece (see boardPieces)
+  M.split = () => { group++; };
   // A flat upright face you can decorate. u runs left to right as seen from outside, v is height. shift = how a point set back into the face appears to move.
   const wallFace = (at, w, n) => { const U = [n[1], -n[0]], sx = v => (v[0] * cA - v[1] * sA) * K, sy = v => (v[0] * sA + v[1] * cA) * KS, I = [-n[0], -n[1]], d = sx(I) / (Math.abs(sx(U)) < 1e-6 ? 1e-6 : sx(U)), l = lit(n);
-    return { at, w, n, shift: [d, (d * sy(U) - sy(I)) / KC], lit: () => l, seen: !plan && toward(n[0], n[1], 0) > 1e-6 }; };
+    return { at, w, n, shift: catcher ? [0, 0] : [d, (d * sy(U) - sy(I)) / KC], lit: () => l, seen: !plan && toward(n[0], n[1], 0) > 1e-6 }; };
   M.wallFace = wallFace;
   M.sides = (x0, y0, x1, y1) => ({
     front: wallFace((u, v) => P(x0 + u, y1, v), x1 - x0, [0, 1]), right: wallFace((u, v) => P(x1, y1 - u, v), y1 - y0, [1, 0]),
@@ -1009,16 +1018,23 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   const mid = pts => pts.reduce((a, q) => a + q[0], 0) / pts.length;
   // Stonework over a face, trimmed to the convex polygon reg (u, v)
   M.stone = (f, reg, col, seed, o) => {
-    o = o || {}; const w = inkwell(), us = reg.map(q => q[0]), vs = reg.map(q => q[1]);
+    o = o || {}; if (M.light) return lightStone(f, reg, col, o); const w = inkwell(), us = reg.map(q => q[0]), vs = reg.map(q => q[1]);
     if (!o.bare) w.add(shade(col, f.lit(mid(reg)) * .62), map(f, reg));
     bricks(Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs), seed, o.row || .078, o.brick || .15, o.gap || .013, (b, t) => { const c = clipConvex(b, reg); if (c) w.add(shade(col, f.lit(mid(c)) * TONES[t] * 1.04), map(f, f.curve ? densify(c) : c)); });
     return w.svg();
+  };
+  // The quick version for a board that is being turned: one plain face with its courses ruled across, instead of every stone
+  const lightStone = (f, reg, col, o) => {
+    if (o.bare) return ''; const l = f.lit(mid(reg)), row = (o.row || .078) * 2, vs = reg.map(q => q[1]), us = reg.map(q => q[0]), a = Math.min(...us), b = Math.max(...us), top = Math.max(...vs); let d = '';
+    if (!f.curve) for (let v = Math.min(...vs) + row; v < top - .02; v += row) d += 'M' + f.at(a, v).map(_num).join(' ') + 'L' + f.at(b, v).map(_num).join(' ');
+    return `<path fill="${shade(col, l * .94)}" d="${_d(map(f, reg))}"${o.noLine ? '' : EDGE}/>` + (d && reg.length === 4 && reg[0][1] === reg[1][1] && reg[2][1] === reg[3][1] ? `<path d="${d}" fill="none" stroke="${shade(col, l * .7)}" stroke-width=".8"/>` : '');
   };
   const densify = c => c.flatMap((q, i) => { const n = c[(i + 1) % c.length], k = Math.ceil(Math.abs(n[0] - q[0]) / .06); return Array.from({ length: Math.max(1, k) }, (_, j) => [q[0] + (n[0] - q[0]) * j / Math.max(1, k), q[1] + (n[1] - q[1]) * j / Math.max(1, k)]); });
   // A pointed arch with a ring of voussoirs round a recess. o.fill: 'brick' | 'door' | 'bars'; o.reg trims it (half arches at a wall's end).
   M.arch = (f, cx, w, spring, col, o) => {
     o = o || {}; const t = o.t || .03, reg = o.reg || _sq(0, 0, f.w, 9), cut = a => a && clipConvex(a, reg), out = inkwell(), lit = f.lit(cx);
     const A = GOTHIC(cx, w + 2 * t, spring, 6), B = GOTHIC(cx, w, spring, 6);
+    if (M.light) { out.add(shade(col, lit * 1.16), map(f, cut(A))); out.add(shade(col, lit * .55), map(f, cut(B))); return out.svg(); }
     out.add(shade(col, lit * .45), map(f, cut(A)));
     const jamb = (a, b) => { const n = Math.max(1, Math.round(spring / .045)); return Array.from({ length: n }, (_, i) => [[a, spring * i / n + .004], [b, spring * i / n + .004], [b, spring * (i + 1) / n - .004], [a, spring * (i + 1) / n - .004]]); };
     jamb(cx - w / 2 - t, cx - w / 2).concat(jamb(cx + w / 2, cx + w / 2 + t)).forEach((q, i) => out.add(shade(col, lit * (i % 2 ? 1.22 : 1.1)), map(f, cut(q))));
@@ -1044,10 +1060,10 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   M.disc = (f, cu, cv, r, fill, line) => face(map(f, _circ(cu, cv, r, 22)), fill, line);
   M.quad = (f, u0, v0, u1, v1, fill, line) => face(map(f, _sq(u0, v0, u1, v1)), fill, line);
   // The iron ring on each pillar
-  M.ring = (f, u, v, col) => { const c = shade(PART_COL.pipe, f.lit(u) * .55), q = f.at(u, v), pt = _circ(u, v, .017, 12); return `<path d="${_d(map(f, pt))}" fill="none" stroke="${c}" stroke-width="1.1"/>` + `<circle cx="${_num(q[0])}" cy="${_num(q[1] - 2)}" r=".9" fill="${c}"/>`; };
+  M.ring = (f, u, v, col) => { if (M.light) return ''; const c = shade(PART_COL.pipe, f.lit(u) * .55), q = f.at(u, v), pt = _circ(u, v, .017, 12); return `<path d="${_d(map(f, pt))}" fill="none" stroke="${c}" stroke-width="1.1"/>` + `<circle cx="${_num(q[0])}" cy="${_num(q[1] - 2)}" r=".9" fill="${c}"/>`; };
   // openLOCK clip slots: three small openings low on a face, centred on each u. Measured on the printed parts' STL files (1 unit = 6 inches):
   // 5 to 9 mm above the base, 3.4 mm wide, 5.2 mm apart, in the middle of every 3 inches of face. The small icons keep their slightly larger slots.
-  M.slots = (f, us) => { const [step, half, z0, z1] = M.exact ? [.034, .0115, .033, .059] : [.036, .014, .045, .085];
+  M.slots = (f, us) => { if (M.light) return ''; const [step, half, z0, z1] = M.exact ? [.034, .0115, .033, .059] : [.036, .014, .045, .085];
     return us.map(u => [-1, 0, 1].map(i => M.quad(f, u + i * step - half, z0, u + i * step + half, z1, SLOT, false)).join('')).join(''); };
   // A box. o.stone = seed for stonework on its upright faces; o.flat = names of faces left smooth (the backs that meet a riser);
   // o.front / o.right / o.back / o.left(face) add art to that face; o.skip = faces not drawn; o.top() adds art to the lid.
@@ -1057,13 +1073,13 @@ function modeller(plan, S, ox, oy, turn, tilt) {
       let s = ''; const F = M.sides(x0, y0, x1, y1);
       ['front', 'right', 'back', 'left'].forEach((k, i) => { const f = F[k]; if (!f.seen || skip.includes(k)) return;
         const reg = _sq(0, z0, f.w, z1);
-        s += o.stone != null && !flat.includes(k) ? M.stone(f, reg, col, o.stone + i * 7, o) + (o.noLine ? '' : face(map(f, reg), 'none')) : face(map(f, reg), shade(col, f.lit())); });
+        s += o.stone != null && !flat.includes(k) ? M.stone(f, reg, col, o.stone + i * 7, o) + (o.noLine || M.light ? '' : face(map(f, reg), 'none')) : face(map(f, reg), shade(col, f.lit())); });
       ['front', 'right', 'back', 'left'].forEach(k => { if (F[k].seen && o[k]) s += o[k](F[k]); });
       if (!o.noTop) s += face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], shade(col, (o.lid || TOP) + (plan ? (z1 - .4) * .25 : 0)));
       return s + (o.top ? o.top() : '');
-    });
+    }, true);
   };
-  M.pyramid = (x0, y0, x1, y1, z, h, col) => M.add([x0, y0, z, x1, y1, z + h], () => { const c = P((x0 + x1) / 2, (y0 + y1) / 2, z + h), a = P(x0, y0, z), b = P(x1, y0, z), d = P(x1, y1, z), e = P(x0, y1, z), w = (x1 - x0) / 2;
+  M.pyramid = (x0, y0, x1, y1, z, hp, col, h = high ? hp * 1.2 / ZS : hp) => M.add([x0, y0, z, x1, y1, z + h], () => { const c = P((x0 + x1) / 2, (y0 + y1) / 2, z + h), a = P(x0, y0, z), b = P(x1, y0, z), d = P(x1, y1, z), e = P(x0, y1, z), w = (x1 - x0) / 2;
     return [[a, b, 0, -1, 1.1], [e, a, -1, 0, 1.35], [b, d, 1, 0, .75], [d, e, 0, 1, .95]].map(([p, q, nx, ny, t]) => plan ? face([p, q, c], shade(col, t), false) : toward(nx * h, ny * h, w) > 0 ? face([p, q, c], shade(col, .62 + (lit([nx, ny]) - .62) / .22 * .38)) : '').join(''); });
   // A pillar with an overhanging cap and a pointed finial. o.wall = [face, line, height]: the wall it stands against, so only what
   // sticks out is drawn up to the wall's height: 'y' means the wall fills y0 to line, 'x' means it fills x0 to line.
@@ -1080,6 +1096,12 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   };
   // Coping stones along the top of a wall. axis 'x' or 'y'; a..b along it; c..d across it.
   M.coping = (axis, a, b, c, d, z, col, seed, spikes) => {
+    if (M.light) {   // one strip instead of separate stones, with all its spikes in a few shapes
+      const n = Math.max(1, Math.round((b - a) / .115)), w = (b - a) / n, q = axis === 'x' ? [a, c, b, d] : [c, a, d, b], k = .026, h = .054 / ZS, z1 = z + .038;
+      M.box(q[0], q[1], z, q[2], q[3], z1, col, { top: () => { if (!spikes) return ''; const out = inkwell();
+        for (let i = 0; i < n; i++) { const t = a + (i + .5) * w, m = (c + d) / 2, [x, y] = axis === 'x' ? [t, m] : [m, t], tip = P(x, y, z1 + h), v = [[-k, -k], [k, -k], [k, k], [-k, k]].map(e => P(x + e[0], y + e[1], z1));
+          [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach((e, j) => { if (toward(e[0] * h, e[1] * h, k) > 0) out.add(shade(col, .62 + (lit(e) - .62) / .22 * .38), [v[j], v[(j + 1) % 4], tip]); }); }
+        return out.svg(); } }); return; }
     const n = Math.max(1, Math.round((b - a) / (spikes ? .115 : .085))), w = (b - a) / n, r = rnd(seed + 21); r();
     for (let i = 0; i < n; i++) { const h = .028 + r() * .02, u0 = a + i * w + .003, u1 = a + (i + 1) * w - .003, cc = shade(col, .97 + r() * .1), q = axis === 'x' ? [u0, c, u1, d] : [c, u0, d, u1];
       M.box(q[0], q[1], z, q[2], q[3], z + h, cc);
@@ -1106,7 +1128,11 @@ function modeller(plan, S, ox, oy, turn, tilt) {
   // One loose box drawn straight away (used inside frames)
   M.block = (x0, y0, z0, x1, y1, z1, col) => { const F = M.sides(x0, y0, x1, y1); return ['front', 'right', 'back', 'left'].map(k => F[k].seen ? M.quad(F[k], 0, z0, F[k].w, z1, shade(col, F[k].lit())) : '').join('') + face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], shade(col, TOP)); };
   // Draws all solids, back to front: for boxes that don't overlap, whichever is nearer the viewer along x, y or z goes on top.
-  M.svg = () => {
+  M.svg = which => {
+    const all = solids, list = which == null ? all : all.filter(q => q.group === which); return drawSolids(list);
+  };
+  M.each = () => solids.map(q => q.draw());   // one drawing per solid, unsorted
+  const drawSolids = solids => {
     const n = solids.length, after = solids.map(() => []), wait = solids.map(() => 0), E = 1e-6, key = s => plan ? s.b[5] : ((s.b[0] + s.b[3]) * sA + (s.b[1] + s.b[4]) * cA) * Math.SQRT2 + s.b[2] + s.b[5];
     if (plan) return solids.map((s, i) => ({ s, i })).sort((a, b) => key(a.s) - key(b.s) || a.i - b.i).map(q => q.s.draw()).join('');
     const hits = (a, b) => { const f = q => { const v = [[0, 1], [3, 1], [0, 4], [3, 4]].map(([i, j]) => q[i] * cA - q[j] * sA); return [Math.min(...v), Math.max(...v)]; }, A = f(a), B = f(b); return A[0] < B[1] - E && B[0] < A[1] - E; };   // do they share any horizontal extent on screen?
@@ -1119,7 +1145,7 @@ function modeller(plan, S, ox, oy, turn, tilt) {
       done[k] = true; out.push(solids[k].draw()); after[k].forEach(j => wait[j]--); }
     return out.join('');
   };
-  M.bounds = box; M.size = size;
+  M.bounds = box; M.size = size; M.solids = solids;
   return M;
 }
 
@@ -1198,24 +1224,28 @@ function modelWall(M, p) {
 }
 // --- 6in Stair Wall: a flight coming straight out of the wall between two sloping parapets
 function modelStairWall(M, p) {
-  const col = PART_COL.wall, T = WALL_T, H = WALL_H, n = 8, L = .56, d = L / n, rise = H / n, sa = .35, sb = .65, pw = .085, wallRegs = _sq(0, 0, 1, H);
-  M.box(0, 0, 0, 1, T, H, col, { stone: 4, noTop: true, flat: ['back'], back: f => M.slots(f, [.25, .75]), front: f => M.arch(f, -.01, .17, .2, col, { reg: wallRegs, t: .034 }) + M.arch(f, 1.01, .17, .2, col, { reg: wallRegs, t: .034 }) });
+  const col = PART_COL.wall, T = WALL_T, H = WALL_H, n = 8, y1 = M.board ? .004 : T, L = M.board ? .5 : .56, d = L / n, rise = H / n, sa = .35, sb = .65, pw = .085, wallRegs = _sq(0, 0, 1, H);
+  if (M.board) {   // measured on the part: the steps cut right through the wall to the riser, and stick out 95 mm in all
+    M.add([0, 0, 0, 1, .001, H], () => { const f = M.sides(0, 0, 1, T).back; return f.seen ? M.quad(f, 0, 0, 1, H, shade(col, f.lit())) + M.slots(f, [.25, .75]) : ''; });
+    M.box(0, .001, 0, sa - pw, T, H, col, { stone: 4, noTop: true, skip: ['back', 'right'], front: f => M.arch(f, -.01, .17, .2, col, { reg: _sq(0, 0, sa - pw, H), t: .034 }) });
+    M.box(sb + pw, .001, 0, 1, T, H, col, { stone: 5, noTop: true, skip: ['back', 'left'], front: f => M.arch(f, f.w + .01, .17, .2, col, { reg: _sq(0, 0, f.w, H), t: .034 }) });
+  } else M.box(0, 0, 0, 1, T, H, col, { stone: 4, noTop: true, flat: ['back'], back: f => M.slots(f, [.25, .75]), front: f => M.arch(f, -.01, .17, .2, col, { reg: wallRegs, t: .034 }) + M.arch(f, 1.01, .17, .2, col, { reg: wallRegs, t: .034 }) });
   M.coping('x', 0, .085, 0, T + (M.exact ? 0 : .012), H, col, 2, true); M.coping('x', .915, 1, 0, T + (M.exact ? 0 : .012), H, col, 3, true);
-  M.box(sa, 0, H, sb, T, H + .004, shade(col, 1.05));
+  if (!M.board) M.box(sa, 0, H, sb, T, H + .004, shade(col, 1.05));
   [[.085, .265], [.735, .915]].forEach(([a, b], i) => M.pillar(a, 0, b, T + WALL_P, H + .085, col, 24 + i, { wall: ['y', T, H], front: f => M.ring(f, .09, .3, col) }));
   for (let i = 0; i < n; i++) {   // step 0 is the top one
-    const y0 = T + i * d, z = H - i * rise, c = shade(col, 1.12);
+    const y0 = y1 + i * d, z = H - i * rise, c = shade(col, 1.12);
     M.box(sa, y0, 0, sb, y0 + d, z, c, { skip: ['right', 'left', 'back'], lid: 1.2, front: f => { let s = ''; const k = i % 2 ? [.1, .2] : [.06, .16, .25]; k.forEach(u => { const a = f.at(u, z), b = f.at(u, z - rise); s += `<path d="M${a.map(_num).join(' ')}L${b.map(_num).join(' ')}" stroke="rgba(0,0,0,.4)" stroke-width=".7"/>`; }); const a = f.at(0, z - rise), b = f.at(sb - sa, z - rise); return s + `<path d="M${a.map(_num).join(' ')}L${b.map(_num).join(' ')}" stroke="rgba(0,0,0,.5)" stroke-width="1.1"/>`; } });
   }
   // sloping parapets: side walls whose tops follow the steps
-  const yE = T + L, top = y => H + .075 - (y - T) / L * (H - .06);
+  const yE = y1 + L, top = y => H + .075 - (y - y1) / L * (H - .06);
   [[sa - pw, sa], [sb, sb + pw]].forEach(([a, b], i) => {
-    M.add([a, T, 0, b, yE, H + .08], () => {
-      let s = ''; const F = M.sides(a, T, b, yE), R = F.right, Q = F.left, reg = [[0, 0], [L, 0], [L, top(T)], [0, top(yE)]], regL = [[0, 0], [L, 0], [L, top(yE)], [0, top(T)]];
+    M.add([a, y1, 0, b, yE, H + .08], () => {
+      let s = ''; const F = M.sides(a, y1, b, yE), R = F.right, Q = F.left, reg = [[0, 0], [L, 0], [L, top(y1)], [0, top(yE)]], regL = [[0, 0], [L, 0], [L, top(yE)], [0, top(y1)]];
       if (R.seen) { s += M.stone(R, reg, col, 31 + i); if (i) s += M.arch(R, L - .13, .15, .15, col, { t: .03 }); s += M.face(reg.map(q => R.at(...q)), 'none'); }
       if (Q.seen) { s += M.stone(Q, regL, col, 33 + i); if (!i) s += M.arch(Q, .13, .15, .15, col, { t: .03 }); s += M.face(regL.map(q => Q.at(...q)), 'none'); }
-      if (F.back.seen) s += M.quad(F.back, 0, 0, b - a, top(T), shade(col, F.back.lit()));
-      const k = 6; for (let j = 0; j < k; j++) { const y0 = T + j * L / k, y2 = y0 + L / k, o = .012, q = (x, y) => M.P(x, y, top(y) + .012);   // coping blocks with a stud on each
+      if (F.back.seen) s += M.quad(F.back, 0, 0, b - a, top(y1), shade(col, F.back.lit()));
+      const k = 6; for (let j = 0; j < k; j++) { const y0 = y1 + j * L / k, y2 = y0 + L / k, o = .012, q = (x, y) => M.P(x, y, top(y) + .012);   // coping blocks with a stud on each
         s += M.face([q(a - o, y0), q(b + o, y0), q(b + o, y2), q(a - o, y2)], shade(col, j % 2 ? 1.2 : 1.32)); const cx = (a + b) / 2, cy = (y0 + y2) / 2; s += M.face([q(cx - .018, cy), q(cx, cy - .018), q(cx + .018, cy), q(cx, cy + .018)], shade(col, .95), false); }
       return s;
     });
@@ -1242,31 +1272,34 @@ function modelStairsAlong(M, p) {
 }
 // --- square corners
 function modelCorner(M, p) {
-  const col = PART_COL.wall, T = WALL_T, H = WALL_H, L = .74, P1 = WALL_P, slot = u => f => M.slots(f, [u]), ring = f => M.ring(f, .09, .3, col);
-  if (p.glyph === 'cornerIn') {   // seen from inside the angle; the two outsides meet the risers
-    M.box(0, 0, 0, L, T, H, col, { stone: 4, noTop: true, flat: ['back'], skip: ['left'], back: slot(L - .37), front: f => M.arch(f, L + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, L, H) }) });
-    M.box(0, T, 0, T, L, H, col, { stone: 6, noTop: true, skip: ['left'], left: () => { const f = M.sides(0, 0, T, L).left; return M.quad(f, 0, 0, L, H, shade(col, f.lit())) + M.slots(f, [.37]); }, right: r => M.arch(r, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, L - T, H) }) });
-    M.coping('x', 0, .25, 0, T, H, col, 2, true); M.coping('x', .45, L, 0, T, H, col, 3, true); M.coping('y', T, .25, 0, T, H, col, 4, true); M.coping('y', .45, L, 0, T, H, col, 5, true);
-    M.pillar(.26, 0, .44, T + P1, H + .085, col, 24, { wall: ['y', T, H], front: ring });
-    M.pillar(0, .26, T + P1, .44, H + .085, col, 26, { wall: ['x', T, H], right: ring });
+  const col = PART_COL.wall, T = WALL_T, H = WALL_H, inner = p.glyph === 'cornerIn', L = !M.board ? .74 : inner ? .5 : .5 + WALL_T, [p0, p1] = !M.board ? [.26, .44] : [.21, .39], P1 = WALL_P, slot = u => f => M.slots(f, [u]), ring = f => M.ring(f, .09, .3, col);
+  if (inner) {   // seen from inside the angle; the two outsides meet the risers
+    M.box(0, 0, 0, L, T, H, col, { stone: 4, noTop: true, flat: ['back'], skip: ['left'], back: slot(M.board ? .25 : L - .37), front: f => M.arch(f, L + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, L, H) }) });
+    M.box(0, T, 0, T, L, H, col, { stone: 6, noTop: true, skip: ['left'], left: () => { const f = M.sides(0, 0, T, L).left; return M.quad(f, 0, 0, L, H, shade(col, f.lit())) + M.slots(f, [M.board ? .25 : .37]); }, right: r => M.arch(r, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, L - T, H) }) });
+    M.coping('x', 0, p0 - .01, 0, T, H, col, 2, true); M.coping('x', p1 + .01, L, 0, T, H, col, 3, true); M.coping('y', T, p0 - .01, 0, T, H, col, 4, true); M.coping('y', p1 + .01, L, 0, T, H, col, 5, true);
+    M.pillar(p0, 0, p1, T + P1, H + .085, col, 24, { wall: ['y', T, H], front: ring });
+    M.pillar(0, p0, T + P1, p1, H + .085, col, 26, { wall: ['x', T, H], right: ring });
   } else {   // seen from outside: the corner points at you, and the insides of the two legs meet the riser
-    const a = L - T, c = a - .02;
-    M.box(0, a, 0, c, L, H, col, { stone: 4, noTop: true, flat: ['back'], back: slot(.25), front: f => M.arch(f, .46, .17, .2, col, { t: .034 }) + M.arch(f, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
-    M.box(a, 0, 0, L, c, H, col, { stone: 6, noTop: true, flat: ['left'], left: slot(c - .25), right: r => M.arch(r, .14, .17, .2, col, { t: .034 }) + M.arch(r, c + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
-    M.coping('x', 0, .12, a, L, H, col, 2, true); M.coping('x', .3, c - .01, a, L, H, col, 3, true); M.coping('y', 0, .12, a, L, H, col, 4, true); M.coping('y', .3, c - .01, a, L, H, col, 5, true);
+    const a = L - T, c = a - .02, mid = M.board ? (.3 + c) / 2 : .46;
+    M.box(0, a, 0, c, L, H, col, { stone: 4, noTop: true, flat: ['back'], back: slot(.25), front: f => M.arch(f, mid, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) + M.arch(f, -.01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
+    M.coping('x', 0, .12, a, L, H, col, 2, true); M.coping('x', .3, c - .01, a, L, H, col, 3, true);
     M.pillar(.12, a, .3, L + P1, H + .085, col, 24, { wall: ['y', L, H], front: ring });
+    M.split();
+    M.box(a, 0, 0, L, c, H, col, { stone: 6, noTop: true, flat: ['left'], left: slot(c - .25), right: r => M.arch(r, c - mid, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) + M.arch(r, c + .01, .17, .2, col, { t: .034, reg: _sq(0, 0, c, H) }) });
+    M.coping('y', 0, .12, a, L, H, col, 4, true); M.coping('y', .3, c - .01, a, L, H, col, 5, true);
     M.pillar(a, .12, L + P1, .3, H + .085, col, 26, { wall: ['x', L, H], right: ring });
+    M.split();
     M.pillar(c, c, L + .045, L + .045, H + .03, col, 28, {});
   }
 }
 // --- Round Corner Wall: the curve faces the viewer, the hollow side meets the riser
 function modelRoundWall(M, p) {
-  const col = PART_COL.wall, R = .66, T = WALL_T, H = WALL_H, tl = .1, arc = R * Math.PI / 2, W = arc + 2 * tl;
+  const col = PART_COL.wall, T = WALL_T, R = M.board ? ROUND_R + T : .66, leg = M.board ? .26 : .16, H = WALL_H, tl = .1, arc = R * Math.PI / 2, W = arc + 2 * tl;
   const angle = u => Math.max(0, Math.min(Math.PI / 2, (u - tl) / R)), norm = u => [Math.sin(angle(u)), Math.cos(angle(u))];
   const pos = (u, rad) => { if (u < tl) return [u - tl, rad]; if (u > tl + arc) return [rad, tl + arc - u]; const a = (u - tl) / R; return [rad * Math.sin(a), rad * Math.cos(a)]; };
-  const curve = shift => ({ curve: true, w: W, shift, at: (u, v) => { const q = pos(u, R); return M.P(q[0], q[1], v); }, lit: u => M.litSoft(norm(u)) });
+  const curve = shift => ({ curve: true, w: W, shift, at: (u, v) => { const q = pos(u, R), w = M.P(q[0], q[1], v); if (M.curved) M.curved(w, u, v, t => pos(t, R)); return w; }, lit: u => M.litSoft(norm(u)) });
   const c1 = shade(col, 1.03), slot = f => M.slots(f, [.08]), ring = f => M.ring(f, .085, .3, col);
-  M.box(-tl - .16, R - T, 0, -tl, R, H, col, { stone: 3, noTop: true, flat: ['back'], back: slot }); M.box(R - T, -tl - .16, 0, R, -tl, H, col, { stone: 4, noTop: true, flat: ['left'], left: slot });
+  M.box(-tl - leg, R - T, 0, -tl, R, H, col, { stone: 3, noTop: true, flat: ['back'], back: slot }); M.box(R - T, -tl - leg, 0, R, -tl, H, col, { stone: 4, noTop: true, flat: ['left'], left: slot });
   M.pillar(-tl - .17, R - T, -tl, R + WALL_P, H + .085, col, 24, { wall: ['y', R, H], front: ring });
   M.pillar(R - T, -tl - .17, R + WALL_P, -tl, H + .085, col, 26, { wall: ['x', R, H], right: ring });
   // the curve itself, in short lengths drawn far to near; each has an outer face, a smooth inner face and one coping stone
@@ -1373,6 +1406,9 @@ function drawPart(p, plan) {
   return M.svg();
 }
 const thumbIso = p => drawPart(p, false), thumbTop = p => drawPart(p, true);
+// ---------- walls and stairs on the 3D board ----------
+// On the board a wall's body ends level with the floor it stands beside (riser plus topper), as the printed walls do.
+const FLOOR_Z = .46, BOARD_HIGH = FLOOR_Z / WALL_H;
 // The part from any angle. o = {turn, tilt, top, size, standalone}: turn in degrees (icons use partTurn(p), 0 for top), tilt 5 to 80
 // (icons use ISO_TILT), top = from straight above. The part keeps one size and place while it turns. Not cached.
 const _sizeCache = new Map();
@@ -1422,7 +1458,7 @@ let edit=null;   // an edit session runs from picking a part until the green che
 // state = the layout; hist = undo snapshots (JSON strings); armed/armedRot = the part picked in the list and its topper
 // rotation; hover = target under the mouse; sel = selected cell {r,c}; owned = parts the user already has (print list);
 // mode = 'iso' or '2d'; docked = the toolbar is always docked under the board.
-let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
+let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, useGl=true, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
 // L = the floor being shown. The engine accepts any floor; the UI only offers floor 1 for now.
 const L=0, DIMS=`${GRID} × ${GRID} risers = ${BOARD_IN}″ × ${BOARD_IN}″`;
 const $=id=>document.getElementById(id);
@@ -1438,8 +1474,8 @@ const noMatch=()=>`<p class="sub">${hiddenSets.length===PART_SETS.length?'All pa
 // All wrapped in try/catch because storage can be unavailable (private mode, sandboxed frames). Saved layouts are
 // passed through normalize(), so older saves from a smaller grid still load.
 let loadGone=[];   // parts a saved layout held that today's rules do not allow; load() takes them off and the page says so
-function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
-function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,hide:hiddenSets}}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;useGl=d.set.gl!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
+function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,gl:useGl,hide:hiddenSets}}));}catch(e){}}
 
 // ---------- part thumbnails: partThumb() lives in thumbs.js ----------
 const thumb=(p,size,view)=>partThumb(p,{view:view||'iso',size});
@@ -1607,6 +1643,9 @@ function renderFlat(){
 // World: x = column, y = row, 1 unit = one 6in riser. Camera = yaw about the board centre + pitch (tilt). Orthographic.
 const U=324/GRID, OX=320, OY=298, KS=1.2247449; // KS makes yaw 45 / pitch 35.264 the classic isometric look
 const H_RISER=0.42, H_BOARD=0.14, H_BOOST=0.07, T_TOP=0.04, H_WALL=0.62, T_WALL=0.12, H_EDGE=0.18, T_EDGE=0.07;   // Board Edging is a low, thin strip
+// The tile or wall target under the pointer: {r, c, side}, or null. The SVG board asks its shapes; the WebGL board works it out.
+const readHit=el=>{const t=el&&el.closest&&el.closest('[data-r]');return t?{r:+t.dataset.r,c:+t.dataset.c,side:t.dataset.side}:null;};
+const hitAt=e=>GLB.on?GLB.pick(e):readHit(e.type==='pointermove'?document.elementFromPoint(e.clientX,e.clientY):e.target);
 // Turn yaw and pitch into the sines and cosines proj() uses. dwx/dwy = the horizontal direction pointing at the viewer,
 // which decides which faces of a box are visible and the draw order.
 function setCam(){
@@ -1713,19 +1752,27 @@ function cornerBoxes(c,r,cn,p,extra){   // an L: two legs along the riser's face
   if(p.inner)return [bx(cx-sx*T,cx-sx*LEG_ISO,cy,cy-sy*T,HW),bx(cx,cx-sx*T,cy-sy*T,cy-sy*LEG_ISO,HW),bx(cx,cx-sx*T,cy,cy-sy*T,HW)];   // stands inside the empty cell, against the two risers
   return [bx(cx-sx*LEG_ISO,cx,cy,cy+sy*T,HW),bx(cx,cx+sx*T,cy,cy-sy*LEG_ISO,HW),bx(cx,cx+sx*T,cy,cy+sy*T,HW+(out?.1:0))];}
 let lastBoxes=[];
-// Build a list of boxes (risers, boosters, toppers, walls, corners, then ghost targets), sort them back to front,
-// draw them, then add the cell labels and the click-target polygons on top.
-function renderIso(){
-  setCam();
+// Where a wall's 3D model goes for the WebGL board: its own (0, 0) on the board, and how far it is turned. Each model faces +y in its own space.
+const TURN={S:0,W:90,N:180,E:270,SE:0,SW:90,NW:180,NE:270},TURN_IN={NW:0,NE:90,SE:180,SW:270};
+const turnXY=(q,x,y)=>q===0?[x,y]:q===90?[-y,x]:q===180?[-x,-y]:[y,-x];
+function wallPlace(p,c,r,side){
+  const q=(p.inner?TURN_IN:TURN)[CORNERS[side]?side:side[0]];
+  if(p.inner)return [c+(side[1]==='E'?1:0),r+(side[0]==='S'?1:0),q];
+  if(CORNERS[side]){const a=p.round?ROUND_R:.5,d=turnXY(q,a,a);return [c+(side[1]==='E'?1:0)-d[0],r+(side[0]==='S'?1:0)-d[1],q];}
+  const f=side[0],late=isJoint(side)||side[1]==='b',o=f==='S'||f==='W'?(late?.5:0):isJoint(side)?-.5:side.length===2&&!late?.5:0;   // how far along the face it starts
+  const at={S:[c,r+1],W:[c,r],N:[c+1,r],E:[c+1,r+1]}[f],d=turnXY(q,o,0);return [at[0]+d[0],at[1]+d[1],q];
+}
+// The board as a list of boxes: risers, boosters, toppers, walls, corners, then ghost targets. Both the SVG and the WebGL board draw from it.
+function boardBoxes(){
   const lv=state.levels[L],boxes=[];
   for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){
     const cell=lv.cells[r][c];if(!cell.riser)continue;
     const isFour=isHigh(cell.riser),rh=isFour?H_RISER:H_BOARD,cp=cell.cap?CATALOG[cell.cap.id]:null,ck=r+','+c,kk=cell.rr||0;
     if(cell.riser==='riserRound'){   // curved outline: drawn with shapeSVG, sorted by its bounding box
       const m=.17,open=!cp||cp.kind==='booster';
-      boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:COL.riser,shape:{poly:roundOutline(c,r,c+1,r+1,kk,ROUND_R,10),hole:open?roundOutline(c+m,r+m,c+1-m,r+1-m,kk,ROUND_R-m,8):null,depth:.3}}));
+      boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:COL.riser,shape:{poly:roundOutline(c,r,c+1,r+1,kk,ROUND_R,10),hole:open?roundOutline(c+m,r+m,c+1-m,r+1-m,kk,ROUND_R-m,10):null,depth:.3}}));
     }else boxes.push(wbox(c,r,0,c+1,r+1,rh,{cellKey:ck,fill:isFour?COL.riser:COL.board,hole:(!cp||cp.kind==='booster')?{m:isFour?.17:.13,d:isFour?.3:.09}:null}));
-    if(cp&&cp.kind==='booster'&&cp.round)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:roundOutline(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R-.02,10),hole:roundOutline(c+.12,r+.12,c+.88,r+.88,cell.cap.rot,ROUND_R-.12,8)}}));
+    if(cp&&cp.kind==='booster'&&cp.round)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:roundOutline(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R-.02,10),hole:roundOutline(c+.12,r+.12,c+.88,r+.88,cell.cap.rot,ROUND_R-.12,10)}}));
     else if(cp&&cp.kind==='booster'&&cp.fill)boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,shape:{ring:1,poly:[[c+.02,r+.02],[c+.98,r+.02],[c+.98,r+.98],[c+.02,r+.98]],hole:[[c+.12,r+.12],[c+.88,r+.12],[c+.88,r+.88],[c+.12,r+.88]],span:spandrel(c+.02,r+.02,c+.98,r+.98,cell.cap.rot,ROUND_R*.96,8),spanFill:cp.fill==='flag'?'#a9a59a':'#8a8476'}}));
     else if(cp&&cp.kind==='booster'){boxes.push(wbox(c+.02,r+.02,rh,c+.98,r+.98,rh+H_BOOST,{cellKey:ck,fill:COL.booster,ring:.1}));
       if(cp.pegs)[[.4,.02,.6,.12],[.4,.88,.6,.98]].forEach(q=>boxes.push(wbox(c+q[0],r+q[1],rh+H_BOOST,c+q[2],r+q[3],rh+H_BOOST+.05,{cellKey:ck,fill:COL.booster})));}   // the two pegs
@@ -1734,10 +1781,10 @@ function renderIso(){
   }
   Object.keys(lv.walls).forEach(k=>{const [r,c,side]=k.split(','),p=CATALOG[lv.walls[k]];
     if(p.round){const kk=ROUND_CORNER.indexOf(side),poly=bandPoly(+c,+r,+c+1,+r+1,kk,ROUND_R,T_WALL,10,1-ROUND_R-.04),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),dir=[side[1]==='E'?1:-1,side[0]==='S'?1:-1];
-      boxes.push(wbox(Math.min(...xs),Math.min(...ys),0,Math.max(...xs),Math.max(...ys),H_WALL,{rwFor:r+','+c,rwDir:dir,fill:COL.wall,shape:{poly}}));return;}
-    if(CORNERS[side]){cornerBoxes(+c,+r,side,p,{fill:p.edge?COL.edge:p.glyph==='cornerOut'?'#9d977f':COL.wall}).forEach(b=>boxes.push(b));return;}
+      boxes.push(wbox(Math.min(...xs),Math.min(...ys),0,Math.max(...xs),Math.max(...ys),H_WALL,{rwFor:r+','+c,rwDir:dir,fill:COL.wall,shape:{poly},wall:{p,r:+r,c:+c,side,first:true}}));return;}
+    if(CORNERS[side]){cornerBoxes(+c,+r,side,p,{fill:p.edge?COL.edge:p.glyph==='cornerOut'?'#9d977f':COL.wall}).forEach((b,i)=>{if(!p.edge)b.wall={p,r:+r,c:+c,side,first:!i};boxes.push(b);});return;}
     const d=dirBox(side,+c,+r,p.edge?T_EDGE:undefined);
-    boxes.push(wbox(d[0],d[1],0,d[2],d[3],p.edge?H_EDGE:H_WALL,{fill:p.edge?COL.edge:COL.wall,deco:p.edge?null:p}));});
+    boxes.push(wbox(d[0],d[1],0,d[2],d[3],p.edge?H_EDGE:H_WALL,{fill:p.edge?COL.edge:COL.wall,deco:p.edge?null:p,wall:p.edge?null:{p,r:+r,c:+c,side,first:true}}));});
   const armedWall=armed&&CATALOG[armed].kind==='wall';
   if(armedWall){for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++)sidesFor(CATALOG[armed]).forEach(side=>{
     if(isJoint(side)&&!jointOpen(r,c,side))return;const res=valid({L,r,c,side});if(!tgtShown(res,r,c,side))return; // interior faces stay hidden
@@ -1746,7 +1793,20 @@ function renderIso(){
     if(sidesFor(ap).includes(JOINTS[0])){const [t0,t1]=tgtSpan(r,c,side);   // short targets that share the face; the full wall shows on hover
       if(isJoint(side)||t0>.05||t1<.95){g=side[0]==='N'||side[0]==='S'?[c+t0,d[1],c+t1,d[3]]:[d[0],r+t0,d[2],r+t1];span=d;}}
     boxes.push(wbox(g[0],g[1],0,g[2],g[3],ap.edge?H_EDGE:H_WALL,{ghost:res.ok?'valid':'invalid',r,c,side,span}));});}
-  boxes.forEach((b,i)=>{b.id=i;});lastBoxes=boxes;
+  boxes.forEach((b,i)=>{b.id=i;});return boxes;
+}
+// Compass and caption, the only part of the isometric board that is SVG in both versions
+function hudSVG(){
+  const nvx=cam.sn*KS*34,nvy=-cam.cs*cam.sp*KS*34,cx0=64,cy0=532; // where world-north points on screen
+  const comp=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nvx)}" y2="${f1(cy0+nvy)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nvx*1.4)}" y="${f1(cy0+nvy*1.4+4)}" text-anchor="middle">N</text></g>`;
+  return `<g id="hud">${comp}<text x="320" y="572" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · drag to rotate</text></g>`;
+}
+// Draw the isometric board: with the graphics card when it can be used (glboard.js), otherwise as SVG. The SVG version sorts the boxes back to
+// front, draws them, then adds the cell labels and the click-target polygons on top.
+function renderIso(){
+  setCam();
+  if(GLB.render()){baseVB=[640,580];$('board').innerHTML=hudSVG();applyVB();return;}
+  const lv=state.levels[L],boxes=boardBoxes(),armedWall=armed&&CATALOG[armed].kind==='wall';lastBoxes=boxes;
   // ground grid: every cell outlined on the table (risers and walls are drawn over it), blank cells tinted so an empty board still reads as a grid
   let grid='';for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const e=!lv.cells[r][c].riser;
     grid+=`<polygon points="${pts([proj(c,r,0),proj(c+1,r,0),proj(c+1,r+1,0),proj(c,r+1,0)])}" fill="${e?'color-mix(in srgb,var(--mute) 7%,transparent)':'none'}" stroke="var(--mute)" stroke-opacity="${e?.55:.3}" stroke-width="1.1" stroke-linejoin="round" pointer-events="none"/>`;}
@@ -1763,11 +1823,295 @@ function renderIso(){
     if(armed&&!armedWall){const res=valid({L,r,c});tg+=`<polygon class="tgt ${res.ok?'valid':'invalid'}" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;}
     else if(!armed)tg+=`<polygon class="tgt" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;
   }
-  const nvx=cam.sn*KS*34,nvy=-cam.cs*cam.sp*KS*34,cx0=64,cy0=532; // where world-north points on screen
-  const comp=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nvx)}" y2="${f1(cy0+nvy)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nvx*1.4)}" y="${f1(cy0+nvy*1.4+4)}" text-anchor="middle">N</text></g>`;
   baseVB=[640,580];
-  $('board').innerHTML=s+lab+tg+`<g id="hud">${comp}<text x="320" y="572" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · drag to rotate</text></g>`;applyVB();
+  $('board').innerHTML=s+lab+tg+hudSVG();applyVB();
 }
+// ===== WebGL board =====
+// Draws the isometric board with the graphics card, from the same list of boxes as the SVG version (boardBoxes()). The SVG version stays as
+// the fallback: render() returns false when WebGL can't be used, and renderIso() then draws as before. READING GUIDE, in file order:
+//   1. record    run a wall's drawing from thumbs.js once, catching its 3D points instead of a flat picture
+//   2. solids    turn boxes, round tiles and rings into triangles and outlines
+//   3. buffers   lists of numbers in the graphics card's memory
+//   4. shaders   small programs that run on the graphics card
+//   5. scene     what stands on the board (rebuilt when the layout changes) and the targets and labels over it (rebuilt when those change)
+//   6. draw      per frame: work out the camera, send about ten numbers, ask for the drawing
+//   7. pick      which tile or wall target is under the pointer: the camera sums in reverse
+// Turning, tilting and zooming only run 6. Three.js or another library is not needed for any of this.
+const GLB=(()=>{
+let gl=null,cv=null,failed='',lost=false,prog={},world=null,over=null,walls=new Map(),live=[],art=null,words=null,worldKey='',overKey='',marks=new Map(),point=null,stats={builds:0,overs:0},themeNo=0,css=null;
+const FORCE=/[?&]gl=1\b/.test(location.search);   // tests: accept a browser that has no graphics card
+const rgb=h=>{const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255];};
+const theme=()=>{if(css)return css;const s=getComputedStyle(document.documentElement),v=k=>rgb(s.getPropertyValue(k).trim());return css={mute:v('--mute'),accent:v('--accent'),ok:v('--ok'),bad:v('--bad')};};
+
+// ---- 1. record
+// With a catcher, modeller() stores each 3D point and returns its number, so the finished SVG text holds point numbers instead of positions.
+function record(p){
+  const points=[],M=modeller(false,1,0,0,0,0,BOARD_HIGH,points);M.exact=M.board=true;modelPart(M,p);
+  const tris=[],edges=[];
+  for(const svg of M.each()){const first=tris.length;
+    const flat=new Map();   // art on one face is stacked: mortar, stones, arch, door. The stacking number keeps that order in 3D.
+    for(const tag of svg.match(/<path [^>]*>/g)||[]){
+      const at=k=>(tag.match(new RegExp(' '+k+'="([^"]*)"'))||[])[1],fill=at('fill'),stroke=at('stroke'),used=new Set();
+      for(const sub of at('d').split('M').slice(1)){
+        const pts=(sub.match(/\d+ 0/g)||[]).map(v=>points[parseInt(v,10)]),closed=/Z/.test(sub);
+        for(const [q,key] of pts.length<3?[]:pts.every(v=>v.bend)?unbend(pts):[[pts,'']]){const n=normal(q);if(!n)continue;
+          const pl=plane(flat,key||planeKey(n,q[0]));used.add(pl);if(fill&&fill!=='none')tris.push({pts:q,n,col:rgb(fill),lay:pl.lay});}
+        if(stroke&&stroke!=='none'&&!(p.round&&stroke===fill))for(let i=0;i<pts.length-(closed?0:1);i++)edges.push([pts[i],pts[(i+1)%pts.length],stroke[0]==='#'?[...rgb(stroke),255]:[0,0,0,+(stroke.match(/[\d.]+(?=\))/)||[.4])[0]*255],.62]);
+      }
+      used.forEach(q=>q.lay++);
+    }
+    if(!p.round)outward(tris.slice(first));}
+  return {tris,edges};
+}
+function normal(p){let x=0,y=0,z=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];x+=(a[1]-b[1])*(a[2]+b[2]);y+=(a[2]-b[2])*(a[0]+b[0]);z+=(a[0]-b[0])*(a[1]+b[1]);}const l=Math.hypot(x,y,z);return l<1e-9?null:[x/l,y/l,z/l];}
+// Turn every face of one solid to point away from its middle, so the graphics card can skip the ones on the far side (draw(), CULL_FACE).
+// Curved walls and stairs are left out (oneSided): some of their faces look towards the middle.
+function outward(ts){const a=ts.flatMap(t=>t.pts),lo=[0,1,2].map(i=>Math.min(...a.map(p=>p[i]))),hi=[0,1,2].map(i=>Math.max(...a.map(p=>p[i])));
+  for(const t of ts){let d=0;for(let i=0;i<3;i++)d+=t.n[i]*(t.pts.reduce((q,p)=>q+p[i],0)/t.pts.length-(lo[i]+hi[i])/2);if(d<0){t.pts=t.pts.slice().reverse();t.n=t.n.map(v=>-v);}}}
+// The surface a shape lies on, with how many shapes are stacked on it so far
+const planeKey=(n,p)=>{const s=n.find(v=>Math.abs(v)>1e-4)<0?-1:1;return n.map(v=>Math.round(v*s*200)).join()+'|'+Math.round((n[0]*p[0]+n[1]*p[1]+n[2]*p[2])*s*2000);};
+const plane=(flat,k)=>{let q=flat.get(k);if(!q)flat.set(k,q={lay:0});return q;};
+// The Round Corner Wall's curve becomes narrow flat strips. A shape on it is cut at the same places, so all its layers lie in the same strips.
+function unbend(pts){
+  const W=.04,us=pts.map(p=>p.u),out=[],bend=pts[0].bend;
+  for(let k=Math.floor(Math.min(...us)/W+1e-6);k*W<Math.max(...us)-1e-6;k++){const c=clipConvex(pts.map(p=>[p.u,p.v]),square(k*W,-9,(k+1)*W,9));if(!c||c.length<3)continue;
+    const a=bend(k*W),b=bend((k+1)*W);out.push([c.map(([u,v])=>{const t=u/W-k;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,v*BOARD_HIGH];}),'strip '+k]);}
+  return out;
+}
+
+// ---- 2. solids, in board units: x = column, y = row, z = up
+const UP=[0,0,1];
+const newShape=()=>({tris:[],edges:[],stickers:[]});
+const DARK=[0,0,0,97];
+// An upright solid from a plan outline, with an optional hole: {pts, floor, wall(normal), depth} for a riser, or {pts} alone for a ring that is open all the way.
+function solid(o,poly,z0,z1,fill,lid,hole){
+  const side=rgb(shade(fill,.72)),top=rgb(shade(fill,lid)),n=poly.length,at=(q,z)=>[q[0],q[1],z],len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n],l=len(a,b);if(l<1e-6)continue;
+    o.tris.push({pts:[at(a,z0),at(b,z0),at(b,z1),at(a,z1)],n:[(b[1]-a[1])/l,-(b[0]-a[0])/l,0],col:side,lay:0});o.edges.push([at(a,z1),at(b,z1),DARK,.9],[at(a,z0),at(b,z0),DARK,.9]);
+    const p=poly[(i+n-1)%n],m=len(p,a);if(m<1e-6||((a[0]-p[0])*(b[0]-a[0])+(a[1]-p[1])*(b[1]-a[1]))/m/l<.8)o.edges.push([at(a,z0),at(a,z1),DARK,.9]);}   // a line at real corners, not at every facet of a curve
+  if(!hole){o.tris.push({pts:poly.map(q=>at(q,z1)),n:UP,col:top,lay:0});return;}
+  const h=hole.pts;for(let i=0;i<n;i++){const j=(i+1)%n;o.tris.push({pts:[at(poly[i],z1),at(poly[j],z1),at(h[j],z1),at(h[i],z1)],n:UP,col:top,lay:0});
+    if(len(h[i],h[j])<1e-6)continue;o.edges.push([at(h[i],z1),at(h[j],z1),DARK,.9]);
+    const zb=hole.depth?z1-hole.depth:z0,l=len(h[i],h[j]),nx=Math.abs(h[j][1]-h[i][1])/l;o.tris.push({pts:[at(h[i],zb),at(h[j],zb),at(h[j],z1),at(h[i],z1)],n:UP,col:rgb(shade(fill,nx>.707?.5:.68)),lay:0});}
+  if(hole.depth)o.tris.push({pts:h.map(q=>at(q,z1-hole.depth)),n:UP,col:rgb('#2b2e33'),lay:0});
+}
+const square=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+// One entry of boardBoxes() as triangles. Placed walls are drawn from their 3D models instead (see scene()).
+function boxShape(o,b){
+  const {x0,y0,x1,y1,z0,z1}=b,s=b.shape;
+  if(s){solid(o,s.poly,z0,z1,b.fill,s.ring?1.18:1.12,s.hole?{pts:s.hole,depth:s.ring?0:s.depth}:null);
+    if(s.span)o.tris.push({pts:s.span.map(q=>[q[0],q[1],z1]),n:UP,col:rgb(s.spanFill),lay:2});
+    if(s.glyph)o.stickers.push({a:s.glyph,z:z1,pts:s.poly});return;}
+  const m=b.ring||b.hole&&b.hole.m;
+  solid(o,square(x0,y0,x1,y1),z0,z1,b.fill,b.ring?1.18:1.12,m?{pts:square(x0+m,y0+m,x1-m,y1-m),depth:b.hole?b.hole.d:0}:null);
+  if(b.art)o.stickers.push({a:b.art,z:z1,pts:square(x0,y0,x1,y1)});
+}
+
+// ---- 3. buffers
+const buffer=(data,old)=>{const b=old||gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,old?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return b;};
+function attribs(b,list,stride,each){gl.bindBuffer(gl.ARRAY_BUFFER,b);let o=0;for(const [i,n] of list){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,o*4);if(each)gl.vertexAttribDivisor(i,1);o+=n;}}
+function bytes(b,i){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.UNSIGNED_BYTE,true,0,0);}
+// A batch = one buffer of numbers, one of colours and how to read them. set() refills it.
+function batch(list,stride,inst){const v=gl.createVertexArray(),f=buffer(new Float32Array(0)),c=buffer(new Uint8Array(0));gl.bindVertexArray(v);attribs(f,list,stride);bytes(c,3);if(inst)attribs(inst,[[4,4]],4,true);gl.bindVertexArray(null);
+  return {v,n:0,set(a,k){buffer(new Float32Array(a),f);buffer(new Uint8Array(k),c);this.n=a.length/stride;return this;},free(){gl.deleteVertexArray(v);gl.deleteBuffer(f);gl.deleteBuffer(c);}};}
+const surfaceBatch=inst=>batch([[0,3],[1,3],[2,1]],7,inst),edgeBatch=inst=>batch([[0,3],[1,3],[2,3]],9,inst);
+function fillSurface(b,tris){const f=[],c=[];for(const t of tris)for(let i=1;i+1<t.pts.length;i++)for(const p of [t.pts[0],t.pts[i],t.pts[i+1]]){f.push(p[0],p[1],p[2],t.n[0],t.n[1],t.n[2],t.lay);c.push(t.col[0],t.col[1],t.col[2],t.alpha==null?255:t.alpha*255);}return b.set(f,c);}
+// Every outline is a thin rectangle that the shader widens on screen: 6 corners.
+const ENDS=[[0,-1],[0,1],[1,1],[0,-1],[1,1],[1,-1]];
+function fillEdges(b,edges){const f=[],c=[];for(const l of edges)for(const e of ENDS){f.push(l[0][0],l[0][1],l[0][2],l[1][0],l[1][1],l[1][2],e[0],e[1],l[3]);c.push(l[2][0],l[2][1],l[2][2],l[2][3]);}return b.set(f,c);}
+
+// ---- 4. shaders. The camera is orthographic, the same sums as proj(): turn by yaw, squash by pitch, lift by height.
+const CAM=`#version 300 es
+precision highp float;
+uniform vec4 uTurn;      // cos yaw, sin yaw, sin pitch, cos pitch
+uniform vec4 uFit;       // scale x, scale y, centre x, centre y: board units to the canvas's -1..1 square
+uniform float uHalf;     // half the board, so it turns about its middle
+layout(location=4) in vec4 iPlace;   // a wall's position and quarter turns
+const float STEP=2.5e-4;             // how far one stacking layer is pulled towards the viewer
+vec2 quarter(vec2 p){int q=int(iPlace.w+.5);return q==0?p:q==1?vec2(-p.y,p.x):q==2?-p:vec2(p.y,-p.x);}
+vec3 world(vec3 p){return vec3(quarter(p.xy)+iPlace.xy,p.z+iPlace.z);}
+vec4 see(vec3 w,float layer){
+  vec2 d=w.xy-uHalf;float across=d.x*uTurn.x-d.y*uTurn.y,near=d.x*uTurn.y+d.y*uTurn.x;
+  float down=near*uTurn.z-w.z*uTurn.w,depth=near*uTurn.w+w.z*uTurn.z+layer*STEP;
+  return vec4(across*uFit.x+uFit.z,-down*uFit.y+uFit.w,-depth/24.,1.);}
+`;
+const SURFACE=CAM+`layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNormal;layout(location=2) in float aLayer;layout(location=3) in vec4 aColor;
+out vec4 vColor;
+void main(){
+  vec3 n=vec3(quarter(aNormal.xy),aNormal.z);
+  if(dot(n.xy,uTurn.yx)*uTurn.w+n.z*uTurn.z<0.)n=-n;                 // the side we can see
+  float a=n.x*uTurn.x-n.y*uTurn.y,side=(.73-.11*clamp(a*2.3,-1.,1.))/.73; // light from the left of the screen, as in the drawings
+  vColor=vec4(aColor.rgb*mix(side,1.,step(.95,abs(n.z))),aColor.a);
+  gl_Position=see(world(aPos),aLayer);}`;
+const FLAT=`#version 300 es
+precision mediump float;in vec4 vColor;out vec4 o;void main(){o=vec4(vColor.rgb*vColor.a,vColor.a);}`;
+const OUTLINE=CAM+`layout(location=0) in vec3 aFrom;layout(location=1) in vec3 aTo;layout(location=2) in vec3 aEnd;layout(location=3) in vec4 aColor;
+uniform vec3 uPixel;     // canvas width and height, and how many of its pixels one drawing unit takes
+out vec4 vColor;
+void main(){float up=aEnd.z<0.?376.:16.;vec4 a=see(world(aFrom),up),b=see(world(aTo),up);   // a negative width marks an outline that goes with a pulled-forward target
+  vec2 d=(b.xy-a.xy)*uPixel.xy;float l=length(d);
+  vec2 s=l<1e-4?vec2(0.):vec2(-d.y,d.x)/l*max(1.,uPixel.z*abs(aEnd.z))*aEnd.y/uPixel.xy;vColor=aColor;gl_Position=mix(a,b,aEnd.x);gl_Position.xy+=s;}`;
+const STICKER=CAM+`layout(location=0) in vec3 aPos;layout(location=1) in vec3 aUv;out vec3 vUv;void main(){vUv=aUv;gl_Position=see(world(aPos),4.);}`;
+const PICTURE=`#version 300 es
+precision mediump float;precision mediump sampler2DArray;uniform sampler2DArray uArt;in vec3 vUv;out vec4 o;void main(){o=texture(uArt,vUv);}`;
+const WORD=CAM+`layout(location=0) in vec3 aPos;layout(location=1) in vec3 aOff;layout(location=2) in vec2 aUv;   // aOff.z: 1 = a cell name, which moves to the cell's near corner
+uniform vec2 uUnit,uNear;out vec2 vUv;void main(){vUv=aUv;gl_Position=see(vec3(aPos.xy+uNear*aOff.z,aPos.z),0.);gl_Position.xy+=aOff.xy*uUnit;}`;
+const WORD_F=`#version 300 es
+precision mediump float;uniform sampler2D uArt;in vec2 vUv;out vec4 o;void main(){o=texture(uArt,vUv,-.5);}`;
+function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error('Shader: '+gl.getShaderInfoLog(h));gl.attachShader(p,h);}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error('Link: '+gl.getProgramInfoLog(p));const u={};for(const n of ['uTurn','uFit','uHalf','uPixel','uArt','uUnit','uNear'])u[n]=gl.getUniformLocation(p,n);return {p,u};}
+
+// ---- 5. scene
+function scene(boxes){
+  const o=newShape(),stand=new Map();
+  for(const b of boxes){if(b.ghost)continue;
+    if(b.wall){if(b.wall.first){const w=b.wall,[x,y,q]=wallPlace(w.p,w.c,w.r,w.side);if(!stand.has(w.p.id))stand.set(w.p.id,[]);stand.get(w.p.id).push(x,y,0,q/90);}continue;}
+    boxShape(o,b);}
+  fillSurface(world.surface,o.tris);fillEdges(world.edges,o.edges);stickers(o.stickers);
+  live=[];stand.forEach((inst,id)=>{let m=walls.get(id);   // each kind of wall is built once and kept; only the list of places changes
+    if(!m){const r=record(CATALOG[id]),i=buffer(new Float32Array(0));m={inst:i,oneSided:!CATALOG[id].round&&!/^wallStair/.test(id),surface:fillSurface(surfaceBatch(i),r.tris),edges:fillEdges(edgeBatch(i),r.edges)};walls.set(id,m);}
+    buffer(new Float32Array(inst),m.inst);m.count=inst.length/4;live.push(m);});
+  stats.builds++;
+}
+// Topper art stays the approved SVG: each design is painted once into its own layer of one stack of pictures, then laid on its tile like a sticker.
+const ART=256,TOPS=Object.values(CATALOG).filter(p=>p.kind==='topper');
+function stickers(list){
+  const f=[];
+  for(const {a,z,pts} of list){const layer=TOPS.indexOf(a.part);
+    if(!art.asked.has(layer)){art.asked.add(layer);paint(a.part,layer);}
+    const uv=pts.map(q=>{let u=(q[0]-a.x0)/(a.x1-a.x0)-.5,v=(q[1]-a.y0)/(a.y1-a.y0)-.5;for(let i=0;i<(a.rot||0)%4;i++)[u,v]=[v,-u];return [u+.5,v+.5];});
+    for(let i=1;i+1<pts.length;i++)for(const k of [0,i,i+1])f.push(pts[k][0],pts[k][1],z,uv[k][0],uv[k][1],layer);}
+  buffer(new Float32Array(f),art.buf);art.n=f.length/6;
+}
+function paint(p,layer){
+  const own=art,im=new Image();own.waiting++;
+  const done=ok=>{if(own!==art||lost)return;own.waiting--;if(ok){const c=document.createElement('canvas');c.width=c.height=ART;c.getContext('2d').drawImage(im,0,0,ART,ART);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,art.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,ART,ART,1,gl.RGBA,gl.UNSIGNED_BYTE,c);}
+    if(!own.waiting){gl.bindTexture(gl.TEXTURE_2D_ARRAY,art.tex);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);redraw();}};
+  im.onload=()=>done(true);im.onerror=()=>done(false);
+  im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${ART}" height="${ART}">${glyphCached(p,0)}</svg>`);
+}
+// Targets, highlights and selection. Same colours and strengths as the .tgt and .etgt styles of the SVG board.
+const GHOST={valid:['#7fe0a0','#2f8f57','#46b374'],invalid:['#f09a91','#b3392f','#d65c50']};
+function overlay(boxes){
+  const t=theme(),tint=[],grid=[],ghost=[],ghostE=[],top=[],topE=[],lv=state.levels[L],armedWall=armed&&CATALOG[armed].kind==='wall',same=(b,p)=>p&&p.r===b.r&&p.c===b.c&&(p.side||'')===(b.side||'');
+  for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const cell=lv.cells[r][c],q=square(c,r,c+1,r+1).map(p=>[p[0],p[1],-.002]),a=cell.riser?.3:.55;
+    if(!cell.riser)tint.push({pts:q,n:UP,col:t.mute,alpha:.07,lay:0});
+    q.forEach((p,i)=>grid.push([p,q[(i+1)%4],[...t.mute,a*255],1.1]));
+    const z=cellTopZ(cell),d=q.map(p=>[p[0],p[1],z]),fill=(col,alpha)=>top.push({pts:d,n:UP,col,alpha,lay:0}),line=(col,w,alpha,dash)=>d.forEach((p,i)=>{const e=d[(i+1)%4];if(!dash){topE.push([p,e,[...col,alpha*255],w]);return;}
+      for(let k=0;k<dash;k++){const s=k/dash,u=(k+.56)/dash,m=f=>p.map((v,j)=>v+(e[j]-v)*f);topE.push([m(s),m(u),[...col,alpha*255],w]);}});
+    const mark=marks.get(r+','+c),here=same({r,c},point);
+    if(mark==='sweep'){fill(t.accent,.38);line(t.accent,2.5,1);}
+    else if(mark==='skipped')line(t.mute,1.5,.7,7);
+    else if(mark==='selpick'){fill(t.accent,.3);line(t.accent,2,1);}
+    else if(armed&&!armedWall){if(valid({L,r,c}).ok){fill(t.ok,here?.42:.16);line(t.ok,2,1);}else{fill(t.bad,.1);line(t.bad,1.5,1,5);}}
+    else if(!armed&&here)fill(t.accent,.14);
+    if(isSel(r,c))line(t.accent,3,1);}
+  for(const b of boxes){if(!b.ghost)continue;const k=GHOST[b.ghost].map(rgb),here=b.ghost==='valid'&&same(b,point);
+    const put=(x0,y0,x1,y1,alpha,lay)=>{const g=newShape();solid(g,square(x0,y0,x1,y1),b.z0,b.z1,'#808080',1);
+      g.tris.forEach(q=>ghost.push({pts:q.pts,n:UP,lay,alpha,col:q.n===UP?k[0]:Math.abs(q.n[0])>.5?k[1]:k[2]}));g.edges.forEach(e=>ghostE.push([e[0],e[1],[0,0,0,97*alpha],lay>300?-.9:.9]));};
+    const over=boxes.some(w=>w.wall&&w.x0<b.x1-.01&&w.x1>b.x0+.01&&w.y0<b.y1-.01&&w.y1>b.y0+.01)?360:0;   // a target on a placed wall is pulled in front of its pillars
+    if(here&&b.span)put(...b.span,.75,over+2);
+    put(b.x0,b.y0,b.x1,b.y1,b.ghost==='invalid'?.3:here?.95:.55,over+3);}
+  fillSurface(over.tint,tint);fillEdges(over.grid,grid);fillSurface(over.ghost,ghost);fillEdges(over.ghostE,ghostE);fillSurface(over.top,top);fillEdges(over.topE,topE);writeWords(lv);stats.overs++;
+}
+// Cell names and the letters and numbers along the edges: painted once into one picture, then placed as small upright cards.
+const WS=5,WW=24,WH=16,WC=10;   // picture pixels per drawing unit; one card in drawing units; cards per row
+function wordPicture(){
+  const c=document.createElement('canvas'),n=GRID*GRID+2*GRID,x=c.getContext('2d'),font=getComputedStyle(document.body).fontFamily;c.width=WC*WW*WS;c.height=Math.ceil(n/WC)*WH*WS;x.scale(WS,WS);x.textAlign='center';x.lineJoin='round';
+  const put=(i,s,px,base,col,edge)=>{const X=(i%WC+.5)*WW,Y=(Math.floor(i/WC)+.5)*WH+base;x.font=px+'px '+font;if(edge){x.strokeStyle='rgba(0,0,0,.65)';x.lineWidth=edge;x.strokeText(s,X,Y);}x.fillStyle=col;x.fillText(s,X,Y);},mute='rgb('+theme().mute.join()+')';
+  for(let i=0;i<GRID*GRID;i++)put(i,cellName(Math.floor(i/GRID),i%GRID),9,3,'#fff',2.5);
+  for(let i=0;i<GRID;i++){put(GRID*GRID+i,String(i+1),12,4,mute);put(GRID*GRID+GRID+i,String.fromCharCode(65+i),12,4,mute);}
+  gl.bindTexture(gl.TEXTURE_2D,words.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  words.rows=Math.ceil(n/WC);words.theme=themeNo;
+}
+function writeWords(lv){
+  if(words.theme!==themeNo)wordPicture();const f=[];
+  const card=(i,x,y,z,cell)=>{for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])f.push(x,y,z,(a-.5)*WW,(.5-b)*WH,cell,(i%WC+a)/WC,(Math.floor(i/WC)+b)/words.rows);};
+  if(showHeaders)for(let i=0;i<GRID;i++){card(GRID*GRID+i,i+.5,-.6,0,0);card(GRID*GRID+GRID+i,-.6,i+.5,0,0);}
+  if(showLabels)for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++)card(r*GRID+c,c,r,cellTopZ(lv.cells[r][c]),1);
+  buffer(new Float32Array(f),words.buf);words.n=f.length/8;words.heads=showHeaders?GRID*12:0;
+}
+
+// ---- 6. draw
+function start(){
+  const svg=$('board');
+  if(!cv){cv=document.createElement('canvas');cv.id='glboard';cv.setAttribute('aria-hidden','true');cv.hidden=true;svg.before(cv);
+    cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;renderBoard();});   // the card dropped its data: the SVG board takes over until it is back
+    cv.addEventListener('webglcontextrestored',()=>{lost=false;gl=null;renderBoard();});
+    if(window.ResizeObserver)new ResizeObserver(()=>{measured=false;redraw();}).observe(svg);window.addEventListener('resize',()=>{measured=false;redraw();});
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{css=null;themeNo++;redraw(true);});}
+  gl=cv.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:!FORCE});if(!gl)throw new Error('This browser has no WebGL 2 with a graphics card');
+  const info=gl.getExtension('WEBGL_debug_renderer_info'),card=info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'';
+  if(!FORCE&&/swiftshader|llvmpipe|software|basic render/i.test(card))throw new Error('WebGL runs without a graphics card here');   // the processor would have to do the drawing, slower than SVG
+  prog={surface:program(SURFACE,FLAT),line:program(OUTLINE,FLAT),sticker:program(STICKER,PICTURE),word:program(WORD,WORD_F)};
+  world={surface:surfaceBatch(),edges:edgeBatch()};over={tint:surfaceBatch(),grid:edgeBatch(),ghost:surfaceBatch(),ghostE:edgeBatch(),top:surfaceBatch(),topE:edgeBatch()};walls=new Map();live=[];worldKey=overKey='';
+  const list=(l,s)=>{const v=gl.createVertexArray(),b=buffer(new Float32Array(0));gl.bindVertexArray(v);attribs(b,l,s);gl.bindVertexArray(null);return {v,buf:b,n:0,tex:gl.createTexture()};};
+  art=Object.assign(list([[0,3],[1,3]],6),{asked:new Set(),waiting:0});words=Object.assign(list([[0,3],[1,3],[2,2]],8),{theme:-1});
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,art.tex);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,9,gl.RGBA8,ART,ART,TOPS.length);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameteri(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
+}
+let measured=false,size=[0,0];
+function measure(){const s=$('board'),w=s.clientWidth,h=s.clientHeight,r=Math.max(2,Math.min(2.5,window.devicePixelRatio||1)),W=Math.round(w*r),H=Math.round(h*r);   // at least 2 canvas pixels per page pixel, which keeps fine stonework calm
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const a=s.getBoundingClientRect(),p=s.parentNode,b=p.getBoundingClientRect();cv.style.cssText=`left:${a.left-b.left-p.clientLeft}px;top:${a.top-b.top-p.clientTop}px;width:${w}px;height:${h}px`;size=[w,h];measured=w>0;}
+function draw(){
+  if(!measured)measure();const [w,h]=size;if(!w||!h)return;
+  const vb=$('board').viewBox.baseVal,k=Math.min(w/vb.width,h/vb.height),left=(w-k*vb.width)/2,top=(h-k*vb.height)/2,s=KS*U*k,r=cv.width/w;
+  const fit=[2*s/w,2*s/h,(left+(OX-vb.x)*k)/w*2-1,1-(top+(OY-vb.y)*k)/h*2];
+  const use=q=>{gl.useProgram(q.p);gl.uniform4f(q.u.uTurn,cam.cs,cam.sn,cam.sp,cam.cp);gl.uniform4f(q.u.uFit,...fit);gl.uniform1f(q.u.uHalf,GRID/2);if(q.u.uPixel)gl.uniform3f(q.u.uPixel,cv.width,cv.height,k*r);};
+  const one=b=>{if(b.n){gl.bindVertexArray(b.v);gl.vertexAttrib4f(4,0,0,0,0);gl.drawArrays(gl.TRIANGLES,0,b.n);}},many=(k,skip)=>{for(const m of live){if(skip&&m.oneSided)gl.enable(gl.CULL_FACE);else gl.disable(gl.CULL_FACE);gl.bindVertexArray(m[k].v);gl.drawArraysInstanced(gl.TRIANGLES,0,m[k].n,m.count);}gl.disable(gl.CULL_FACE);};   // skip: leave out faces on the far side of a wall
+  gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.frontFace(gl.CW);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.BLEND);use(prog.surface);one(world.surface);many('surface',true);
+  gl.enable(gl.BLEND);use(prog.sticker);gl.bindTexture(gl.TEXTURE_2D_ARRAY,art.tex);one(art);
+  gl.depthMask(false);use(prog.surface);one(over.tint);use(prog.line);one(over.grid);one(world.edges);many('edges');
+  if(over.ghost.n){use(prog.surface);gl.depthMask(true);gl.colorMask(false,false,false,false);one(over.ghost);gl.colorMask(true,true,true,true);gl.depthMask(false);one(over.ghost);use(prog.line);one(over.ghostE);}   // depth first, so only the nearest target shows
+  gl.disable(gl.DEPTH_TEST);use(prog.surface);one(over.top);use(prog.line);one(over.topE);
+  if(words.n){use(prog.word);gl.uniform2f(prog.word.u.uUnit,2*k/w,2*k/h);gl.uniform2f(prog.word.u.uNear,cam.dwx>0?.72:.28,cam.dwy>0?.72:.28);gl.bindTexture(gl.TEXTURE_2D,words.tex);gl.bindVertexArray(words.v);gl.vertexAttrib4f(4,0,0,0,0);
+    if(words.heads){gl.enable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,words.heads);gl.disable(gl.DEPTH_TEST);}   // walls and risers stand in front of the letters along the edge
+    gl.drawArrays(gl.TRIANGLES,words.heads,words.n-words.heads);}
+  gl.bindVertexArray(null);
+}
+const shown=()=>!!(gl&&cv&&!cv.hidden&&!lost);
+let boxes=[];
+function refresh(){   // rebuild only what changed since the last frame
+  const a=curKey,b=[curKey,armed,armedRot,JSON.stringify(sels),[...marks].join(';'),point?[point.r,point.c,point.side].join():'',showLabels,showHeaders,themeNo].join('|');if(a===worldKey&&b===overKey)return;
+  boxes=boardBoxes();lastBoxes=boxes;if(a!==worldKey){scene(boxes);worldKey=a;}overlay(boxes);overKey=b;
+}
+function redraw(all){if(shown()){if(all)refresh();draw();}}
+
+// ---- 7. pick
+// A screen point is a line of sight through the board: at height z it passes over one spot. Walk up that line to find what is nearest.
+function sight(e){const m=$('board').getScreenCTM();if(!m)return null;const across=((e.clientX-m.e)/m.a-OX)/(KS*U),down=((e.clientY-m.f)/m.d-OY)/(KS*U);
+  return z=>{const near=(down+z*cam.cp)/cam.sp;return [GRID/2+across*cam.cs+near*cam.sn,GRID/2-across*cam.sn+near*cam.cs];};}
+// The highest point of the line inside a box, which is where the viewer sees it; -1 = missed
+function meets(at,b){const p=at(0),q=at(1);let lo=b.z0,hi=b.z1;
+  for(const [i,a,c] of [[0,b.x0,b.x1],[1,b.y0,b.y1]]){const v=q[i]-p[i];if(Math.abs(v)<1e-9){if(p[i]<a||p[i]>c)return -1;continue;}const s=(a-p[i])/v,t=(c-p[i])/v;lo=Math.max(lo,Math.min(s,t));hi=Math.min(hi,Math.max(s,t));}
+  return hi>=lo?hi:-1;}
+function pick(e){
+  const at=sight(e);if(!at)return null;refresh();
+  if(armed&&CATALOG[armed].kind==='wall'){let best=null,top=-1;
+    for(const b of boxes){const z=meets(at,b.wall&&b.z1>FLOOR_Z?Object.assign({},b,{z1:FLOOR_Z}):b)+(b.ghost?1e-3:0);if(z>=0&&z>top){top=z;best=b;}}   // where a target shares its place with a wall, the target wins
+    return best&&best.ghost?{r:best.r,c:best.c,side:best.side,ok:best.ghost==='valid'}:null;}
+  let best=null,top=-1;const cells=state.levels[L].cells;
+  for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const z=cellTopZ(cells[r][c]);if(z<=top)continue;const p=at(z);if(p[0]>=c&&p[0]<c+1&&p[1]>=r&&p[1]<r+1){top=z;best={r,c};}}
+  if(best)best.ok=!armed||valid({L,r:best.r,c:best.c}).ok;return best;
+}
+return {
+  // Called by renderIso() after setCam(). false = WebGL can't be used, so the SVG board is drawn instead. applyVB() then asks for the drawing.
+  render(){if(!useGl||failed||lost){this.hide();return false;}
+    try{if(!gl)start();if(cv.hidden){cv.hidden=false;measured=false;}refresh();return true;}catch(e){failed=String(e.message||e);gl=null;this.hide();return false;}},
+  hide(){if(cv&&!cv.hidden){cv.hidden=true;point=null;marks.clear();$('board').style.cursor='';}},
+  draw(){if(shown())draw();},get on(){return shown();},pick,
+  // Highlights: the target under the pointer, and the cells of a drag in progress
+  hover(t){if(!shown())return;const k=q=>q?[q.r,q.c,q.side].join():'';$('board').style.cursor=t?(armed&&!t.ok?'not-allowed':selMode&&!armed?'crosshair':'pointer'):'';if(k(t)!==k(point)){point=t;redraw(true);}},
+  mark(m){marks=m;redraw(true);},
+  get error(){return failed;},get stats(){return stats;},get busy(){return !!(art&&art.waiting);},lose(){return gl&&gl.getExtension('WEBGL_lose_context');},
+};
+})();
+
 // Redraw the board in the current mode and re-apply zoom. Called after any change to the layout, camera or selection.
 function renderBoard(){
   curKey=JSON.stringify(state);
@@ -1775,7 +2119,7 @@ function renderBoard(){
   $('board').style.maxWidth=iso?'900px':'760px';
   $('board').style.touchAction=areaPart()?'none':'pan-y';   // lets a finger sweep cells instead of scrolling the page
   $('board').setAttribute('aria-label',iso?`Isometric view of the ${GRID} by ${GRID} riser board. Drag to rotate.`:`Top-down view of the ${GRID} by ${GRID} riser board. Drag to rotate.`);
-  if(iso)renderIso();else renderFlat();
+  if(iso)renderIso();else{GLB.hide();renderFlat();}
   $('m2d').setAttribute('aria-pressed',String(!iso));$('miso').setAttribute('aria-pressed',String(iso));
 }
 function setMode(m){mode=m;zv.center=true;save();renderBoard();}
@@ -1824,6 +2168,7 @@ function applyVB(){
   const h=document.getElementById('hud');if(h)h.setAttribute('transform',`translate(${f1(zv.x)} ${f1(zv.y)}) scale(${1/zv.k})`);   // compass and caption stay put on screen
   $('zin').disabled=zoomLv>=ZOOMS.length-1;$('zout').disabled=zoomLv<=0;$('zlvl').textContent=ZOOMS[zoomLv]+'×';
   $('zlvl').title=zoomLv!==ZDEF?'Reset zoom to 1×':'Zoom level';$('board').classList.toggle('zoomed',zoomLv>ZDEF);
+  GLB.draw();
 }
 // go to zoom level i, keeping the point under (cx,cy) in client px fixed (default: centre of the view)
 function setZoom(i,cx,cy,instant){
@@ -1868,8 +2213,8 @@ $('board').addEventListener('pointerdown',e=>{
     if(zoomLv>ZDEF){drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:true,pan:true};try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');e.preventDefault();}
     return;}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,yaw0:yaw,pitch0:pitch,flat0:flatYaw,a0:ptrAngle(e)};
-  const selDrag=!armed&&(selMode||e.ctrlKey||e.metaKey),tg=(areaPart()||selDrag)&&e.target.closest&&e.target.closest('.tgt[data-r]');
-  if(tg){const r=+tg.dataset.r,c=+tg.dataset.c;drag.area={r0:r,c0:c,r1:r,c1:c,sel:selDrag,add:e.shiftKey};}   // selDrag: sweep to SELECT tiles instead of placing   // a part is armed: dragging from a cell sweeps a block of cells instead of turning the board
+  const selDrag=!armed&&(selMode||e.ctrlKey||e.metaKey),tg=(areaPart()||selDrag)&&hitAt(e);
+  if(tg){const {r,c}=tg;drag.area={r0:r,c0:c,r1:r,c1:c,sel:selDrag,add:e.shiftKey};}   // selDrag: sweep to SELECT tiles instead of placing   // a part is armed: dragging from a cell sweeps a block of cells instead of turning the board
 });
 $('board').addEventListener('pointermove',e=>{
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1880,14 +2225,14 @@ $('board').addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.pan){panBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;return;}
   if(drag.area){
-    const el=document.elementFromPoint(e.clientX,e.clientY),cc=el&&el.closest&&el.closest('.tgt[data-r]');
-    if(cc){const r=+cc.dataset.r,c=+cc.dataset.c;
+    const cc=hitAt(e);
+    if(cc){const {r,c}=cc;
       if(!drag.active&&(r!==drag.area.r0||c!==drag.area.c0)){drag.active=true;hover=null;try{$('board').setPointerCapture(e.pointerId);}catch(_){}}
       if(drag.active&&(r!==drag.area.r1||c!==drag.area.c1)){drag.area.r1=r;drag.area.c1=c;paintArea();}}
     return;
   }
   if(!drag.active){if(Math.hypot(dx,dy)<6)return;drag.active=true;hover=null;setStatus('');
-    try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');}
+    try{$('board').setPointerCapture(e.pointerId);}catch(_){}$('board').classList.add('dragging');GLB.hover(null);}
   if(mode==='iso'){yaw=drag.yaw0-dx*0.5;pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,drag.pitch0+dy*0.3));}
   else{flatYaw=drag.flat0+(ptrAngle(e)-drag.a0);}   // grab the board and turn it
   scheduleRender();
@@ -1917,15 +2262,17 @@ function areaCells(a){const out=[],lv=state.levels[L],p=CATALOG[armed];
 function paintArea(){
   const a=drag&&drag.area;if(!a)return;
   if(a.sel){const cs=selCells(a),lv=state.levels[L],want=new Set(cs.filter(q=>lv.cells[q.r][q.c].riser).map(q=>q.r+','+q.c));
+    if(GLB.on)GLB.mark(new Map([...want].map(k=>[k,'selpick'])));
     document.querySelectorAll('#board .tgt[data-r]').forEach(el=>el.classList.toggle('selpick',want.has(el.dataset.r+','+el.dataset.c)));
     setStatus('Release to select '+want.size+' tile'+(want.size===1?'':'s')+(a.add?' (added to the selection)':''),want.size?'ok':'bad');return;}
   const cells=areaCells(a),want=new Map(cells.map(q=>[q.r+','+q.c,q]));
+  if(GLB.on)GLB.mark(new Map(cells.map(q=>[q.r+','+q.c,q.ok?'sweep':'skipped'])));
   document.querySelectorAll('#board .tgt[data-r]').forEach(el=>{const q=want.get(el.dataset.r+','+el.dataset.c);
     el.classList.toggle('sweep',!!(q&&q.ok));el.classList.toggle('skipped',!!(q&&!q.ok));});
   const n=cells.filter(q=>q.ok).length,occ=cells.filter(q=>q.occ).length,bad=cells.length-n-occ;
   setStatus(`Release to place ${n} × ${CATALOG[armed].name}`+(occ?` · ${occ} already filled, skipped`:'')+(bad?` · ${bad} blocked, skipped`:''),n?'ok':'bad');
 }
-function clearArea(){document.querySelectorAll('#board .sweep,#board .skipped,#board .selpick').forEach(el=>el.classList.remove('sweep','skipped','selpick'));}
+function clearArea(){if(GLB.on)GLB.mark(new Map());document.querySelectorAll('#board .sweep,#board .skipped,#board .selpick').forEach(el=>el.classList.remove('sweep','skipped','selpick'));}
 // On release of a select-drag: keep the swept cells that have a riser (empty cells have nothing to edit).
 function applySel(a){const lv=state.levels[L],got=selCells(a).filter(q=>lv.cells[q.r][q.c].riser);
   setSel(a.add?sels.concat(got.filter(q=>!isSel(q.r,q.c))):got);renderAll();
@@ -1943,7 +2290,7 @@ function applyArea(a){
 addEventListener('keydown',e=>{if(e.key==='Escape'&&drag&&drag.area&&drag.active){e.stopImmediatePropagation();drag=null;clearArea();setStatus('');suppressClick=true;setTimeout(()=>{suppressClick=false;},60);}},true);
 $('board').addEventListener('pointerup',endDrag);
 $('board').addEventListener('pointercancel',endDrag);
-$('board').addEventListener('dblclick',e=>{if(!e.target.closest('[data-r]'))resetView();});
+$('board').addEventListener('dblclick',e=>{if(!hitAt(e))resetView();});
 
 // The translucent widget on the board: risers and toppers placed so far, or the Complete badge.
 function renderFloor(){
@@ -2099,6 +2446,7 @@ const PANES={print:'Print list',inventory:'Inventory',cell:'Selected cell',rules
 // The panes share one dialog. The opener is remembered so focus returns to the menu button on close.
 let modalOpener=null;
 function openModal(name,opener){
+  if(name==='settings')applySettings();
   if(name==='inventory'){$('invsearch').value='';renderInventory();}
   document.querySelectorAll('#modal .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===name));
   $('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
@@ -2226,19 +2574,19 @@ $('search').addEventListener('input',renderPalette);
 // Click on the board: place the armed part on the clicked target, or select the cell when nothing is armed.
 $('board').addEventListener('click',e=>{
   if(suppressClick){suppressClick=false;return;}
-  const t=e.target.closest('[data-r]');if(!t)return;const r=+t.dataset.r,c=+t.dataset.c;
-  if(armed)doPlace({L,r,c,side:t.dataset.side});
+  const t=hitAt(e);if(!t)return;const {r,c}=t;
+  if(armed)doPlace({L,r,c,side:t.side});
   else{if(selMode||e.shiftKey||e.ctrlKey||e.metaKey)toggleSel(r,c);else setSel([{r,c}]);renderAll();}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bulk]');if(b&&!b.disabled)bulkAct(b.dataset.bulk);});
 $('selmode').addEventListener('click',()=>{selMode=!selMode;renderAll();setStatus(selMode?'Select mode: drag across tiles to select a block, click to add or remove one':'');});
 $('board').addEventListener('mousemove',e=>{
-  if(!armed||(drag&&drag.active))return;const t=e.target.closest('[data-r]');
-  const nh=t?{r:+t.dataset.r,c:+t.dataset.c,side:t.dataset.side}:null;
+  if(drag&&drag.active)return;const t=hitAt(e);GLB.hover(t);if(!armed)return;
+  const nh=t&&{r:t.r,c:t.c,side:t.side};
   if(JSON.stringify(nh)===JSON.stringify(hover))return;hover=nh; // CSS :hover paints the highlight, so no re-render here
   if(nh){const res=valid({L,r:nh.r,c:nh.c,side:nh.side});setStatus(res.ok?(res.removed.length?'Allowed, but removes: '+res.removed.join('; '):'Allowed: '+CATALOG[armed].name+' on '+cellName(nh.r,nh.c)+(nh.side?sideDesc(nh.side,nh.r,nh.c):'')):'Blocked: '+res.reason,res.ok?'ok':'bad');}else setStatus('');
 });
-$('board').addEventListener('mouseleave',()=>{if(hover){hover=null;setStatus('');}});
+$('board').addEventListener('mouseleave',()=>{GLB.hover(null);if(hover){hover=null;setStatus('');}});
 $('m2d').addEventListener('click',()=>setMode('2d'));
 $('miso').addEventListener('click',()=>setMode('iso'));
 $('vleft').addEventListener('click',()=>spinView(-1));
@@ -2318,7 +2666,7 @@ if(loadGone.length){save();toast('Removed from your saved layout, because the ru
 // ---------- settings (UI toggles; they act immediately) ----------
 let fpsOn=false;
 function applySettings(){
-  $('setfps').checked=showFps;$('setlabels').checked=showLabels;$('setheads').checked=showHeaders;document.querySelectorAll('[data-set]').forEach(el=>{el.checked=!hiddenSets.includes(PART_SETS[el.dataset.set].src);});
+  $('setfps').checked=showFps;$('setlabels').checked=showLabels;$('setheads').checked=showHeaders;$('setgl').checked=useGl;if(GLB.error){$('setgl').checked=false;$('setgl').disabled=true;$('glnote').textContent='Not available: this browser can\'t use the graphics card here, so the simpler drawing is used.';}document.querySelectorAll('[data-set]').forEach(el=>{el.checked=!hiddenSets.includes(PART_SETS[el.dataset.set].src);});
   $('fps').hidden=!showFps;
   if(showFps&&!fpsOn){fpsOn=true;let n=0,t0=performance.now();
     const tick=t=>{if(!showFps){fpsOn=false;return;}n++;if(t-t0>=500){$('fps').textContent=Math.round(n*1000/(t-t0))+' fps';n=0;t0=t;}requestAnimationFrame(tick);};
@@ -2329,6 +2677,7 @@ $('settabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]')
 $('settabs').addEventListener('keydown',e=>{e.stopPropagation();const t=[...$('settabs').children],i=t.indexOf(e.target),k={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:t.length-1}[e.key];if(k===undefined)return;e.preventDefault();showSetTab(t[(k+t.length)%t.length].dataset.cat,true);});
 $('setfps').addEventListener('change',e=>{showFps=e.target.checked;applySettings();save();});
 $('setlabels').addEventListener('change',e=>{showLabels=e.target.checked;renderBoard();save();});
+$('setgl').addEventListener('change',e=>{useGl=e.target.checked;renderBoard();save();});
 $('setheads').addEventListener('change',e=>{showHeaders=e.target.checked;renderBoard();save();});
 $('setsets').innerHTML=PART_SETS.map((x,i)=>{const n=Object.values(CATALOG).filter(p=>p.kind!=='accessory'&&p.src.includes(x.src)).length;
   return `<label class="setchk"><input type="checkbox" id="set-${i}" data-set="${i}"><span><b>${x.label}</b><small>${x.kit} (${x.src}) · ${n} parts</small></span></label>`;}).join('');
@@ -2338,7 +2687,7 @@ $('setsets').addEventListener('change',e=>{const x=PART_SETS[e.target.dataset.se
   save();renderPalette();});
 $('settingsbtn').addEventListener('click',()=>{if(!$('modal').hidden&&$('modal').dataset.pane==='settings')closeModal();else openModal('settings',$('settingsbtn'));});
 applySettings();
-window.__cf={zoom:()=>({lv:zoomLv,k:zv.k,x:zv.x,y:zv.y}),setZoom,get state(){return state;},setView:(y,p,f)=>{yaw=y;pitch=p;if(f!=null)flatYaw=f;renderBoard();},boxes:()=>lastBoxes,camInfo:()=>Object.assign({U,OX,OY,KS,GRID},cam),get yaw(){return yaw;},get pitch(){return pitch;},get flat(){return flatYaw;},get docked(){return docked;},reset:resetView,get mode(){return mode;},setMode,spin:spinView,render:renderBoard,place:(id,t)=>{armed=id;doPlace(Object.assign({L},t));armed=null;renderAll();}};
+window.__cf={gl:GLB,pick:(x,y)=>hitAt({clientX:x,clientY:y,type:'pointermove'}),arm:(id,rot)=>{armed=id;armedRot=rot||0;renderAll();},zoom:()=>({lv:zoomLv,k:zv.k,x:zv.x,y:zv.y}),setZoom,get state(){return state;},setView:(y,p,f)=>{yaw=y;pitch=p;if(f!=null)flatYaw=f;renderBoard();},boxes:()=>lastBoxes,camInfo:()=>Object.assign({U,OX,OY,KS,GRID},cam),get yaw(){return yaw;},get pitch(){return pitch;},get flat(){return flatYaw;},get docked(){return docked;},reset:resetView,get mode(){return mode;},setMode,spin:spinView,render:renderBoard,place:(id,t)=>{armed=id;doPlace(Object.assign({L},t));armed=null;renderAll();}};
 })();
 </script>
 </body>
