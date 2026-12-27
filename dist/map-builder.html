@@ -26,27 +26,25 @@ h1{font-size:17px;margin:0;white-space:nowrap}
 .col{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 header{position:sticky;top:0;z-index:15;background:var(--bg)}
-#menu{margin-left:auto;display:flex;gap:6px;align-self:center}
 /* Menu bar and its drop-downs. */
 #menubar{display:flex}.mdrop{position:relative}
 .mtop{height:36px;padding:0 11px;border-color:transparent;background:transparent;font-size:14px}
 .mtop[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .mtop:focus-visible,.mitem:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.mpop{position:absolute;top:calc(100% + 3px);left:0;z-index:1;width:max-content;min-width:200px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.22)}
-.mpop[hidden]{display:none}.mpop hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+.mpop{position:absolute;top:calc(100% + 3px);left:0;z-index:1;width:max-content;min-width:200px;max-width:calc(100vw - 16px);max-height:calc(100vh - 60px);overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.22)}
+.mpop[hidden]{display:none}.mnote{max-width:320px;padding:6px 12px 4px;font-size:12.5px;color:var(--mute)}.mnote b{display:block;color:var(--ink)}.mpop hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
 .mitem{display:flex;align-items:center;gap:28px;width:100%;min-height:32px;padding:4px 12px;border:0;background:transparent;text-align:left;border-radius:6px}
 .mitem:hover:not([aria-disabled=true]),.mitem:focus{background:color-mix(in srgb,var(--accent) 12%,var(--panel));outline:0}
 .mitem[aria-disabled=true]{color:var(--mute);opacity:.6;cursor:default}
+.mitem small{display:block;color:var(--mute);font-size:12.5px}
 .mitem kbd{margin-left:auto;font:inherit;font-size:12.5px;color:var(--mute)}
 #keys table{width:100%;border-collapse:collapse}#keys th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600}
 #keys th,#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:45%;font-weight:600}
 #about h3{margin:0;font-size:17px}#about h4{margin:14px 0 2px;font-size:13.5px}#about p{margin:0 0 6px}
-@media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}}
-@media(max-width:1215px){header .sub,header .badge{display:none}}
-@media(max-width:895px){header{padding:2px 12px 6px;gap:2px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#menubar{flex:0 0 100%}#menu{margin-left:0!important}}   /* phones: menus on the first row, panel buttons on the second */
-.mbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:13px}
-.mbtn i{font-style:normal;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:99px;padding:0 6px;min-width:18px;text-align:center}.mbtn i:empty{display:none}
-.mbtn[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+@media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}.mitem[data-cmd=print] kbd{display:inline}}
+header #fsb{margin-left:auto}
+@media(max-width:920px){header .sub,header .badge{display:none}}
+@media(max-width:600px){header{padding:1px 12px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}   /* phones: just the menus and the full screen button */
 #ask{position:absolute;inset:0;z-index:32;display:flex;justify-content:center;align-items:flex-start;border-radius:inherit}
 #ask[hidden]{display:none}
 #ask .backdrop{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -60,7 +58,6 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 .dhead h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .dclose{border:0;background:transparent;padding:4px;line-height:0;border-radius:6px}
 .dbody{overflow:auto;padding:0 14px 14px}
-#inspector h2{display:none}
 .pane{display:none}.pane.on{display:block}
 .setlist[hidden]{display:none!important}.setlist{display:flex;flex-direction:column;gap:10px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
@@ -80,19 +77,12 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){.setrow input,.setrow input::after{transition:none}}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
 </style>
-<!-- Top bar, fixed to the top of the window: title, the File / Edit / Help menu bar (built from MENUS in the script), and the
-     buttons that open the modal panels (Print list, Inventory, Selected cell, Rules). -->
+<!-- Top bar, fixed to the top of the window: title and the File / Edit / View / Help menu bar (built from MENUS in the script). -->
 <header>
   <h1>City Foundations Map Builder</h1>
   <nav id="menubar" aria-label="Menu bar"></nav>
   <span class="sub" id="dims"></span>
   <span class="badge">Proof of concept</span>
-  <nav id="menu" aria-label="Panels">
-    <button class="mbtn" data-open="print" aria-haspopup="dialog" aria-expanded="false"><span>Print list</span><i id="mcount"></i></button>
-    <button class="mbtn" data-open="inventory" aria-haspopup="dialog" aria-expanded="false"><span>Inventory</span></button>
-    <button class="mbtn" data-open="cell" aria-haspopup="dialog" aria-expanded="false"><span id="mcell">Selected cell</span></button>
-    <button class="mbtn" data-open="rules" aria-haspopup="dialog" aria-expanded="false"><span>Rules</span></button>
-  </nav>
 </header>
 <!-- Main column: the board card (hint, 2D/Isometric toggle, zoom, floor widget, SVG board, status line,
      floating toolbar) followed by the parts palette. Everything inside is drawn or wired up by the script below. -->
@@ -196,7 +186,6 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
         <h4>Your data</h4>
         <p>Your map, inventory and settings are saved only in this browser. The builder does not send them anywhere.</p>
       </div>
-      <div class="pane" data-pane="cell"><div id="inspector"></div></div>
       <div class="pane" data-pane="rules" id="rules">
         <ol>
           <li><b>Toppers</b> sit on a riser. No riser, no topper.</li>
@@ -272,7 +261,7 @@ button:disabled{opacity:.4;cursor:default}
 .stepper button:focus-visible,.stepper input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .stepper input{width:48px;padding:0;border:0;border-inline:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;text-align:center;appearance:textfield;-moz-appearance:textfield}
 .stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-@media(max-width:480px){#menu{gap:4px}.mbtn{padding:5px 8px;font-size:12.5px;gap:4px}#modal[data-pane=inventory] .dlg{margin-inline:4px}.inv{padding-inline:3px;gap:7px}.stepper input{width:42px}}   /* phones: room for four menu buttons and for part names */
+@media(max-width:480px){#modal[data-pane=inventory] .dlg{margin-inline:4px}.inv{padding-inline:3px;gap:7px}.stepper input{width:42px}}   /* phones: room for part names */
 @media(pointer:coarse){.stepper{height:42px}.stepper button{width:42px}.stepper input,#invsearch{font-size:16px}}   /* fingers need bigger buttons; 16px stops iOS zooming into the box */
 .hint{color:var(--mute);margin-bottom:6px;font-size:13px}
 #board{width:100%;max-height:72vh;display:block;margin:0 auto;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -331,9 +320,6 @@ tfoot td{font-weight:600}
 #floorw .req.met i{color:var(--ok)}
 .nmc{display:inline-flex;align-items:center;gap:8px}.nmc svg{flex:none}
 #rules ol{margin:0;padding-left:18px}#rules li{margin-bottom:5px}
-.stack{display:flex;flex-direction:column;gap:4px;margin:6px 0}
-.stack div{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
-.stack span.k{color:var(--mute);font-size:12px}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 
@@ -1447,7 +1433,7 @@ if (typeof module !== 'undefined') module.exports = { COLORS, PART_COL, glyph, p
 //
 // READING GUIDE, in file order:
 //   state and saving . targets and validation . 2D renderer . isometric renderer (camera, depth sort) .
-//   view control (rotate, snap, zoom, pan, pointer gestures) . drag-to-fill . panels (floor widget, selected cell,
+//   view control (rotate, snap, zoom, pan, pointer gestures) . drag-to-fill . panels (floor widget,
 //   print list) . actions and undo . menu and modal . edit sessions . events . floating toolbar
 //
 // CONVENTIONS
@@ -1559,7 +1545,7 @@ function cellTopZ(cell){const rh=isHigh(cell.riser)?0.42:cell.riser==='riserBoar
   return !cell.riser?0:cell.cap?(CATALOG[cell.cap.id].kind==='booster'?rh+0.07:rh+0.04):rh;}
 
 // ---------- selecting tiles (view state) ----------
-// sels = every selected cell [{r,c}]; sel = the last one picked (what the single-cell inspector shows).
+// sels = every selected cell [{r,c}]; sel = the last one picked (what the Edit menu describes).
 const isSel=(r,c)=>sels.some(q=>q.r===r&&q.c===c);
 function setSel(list){sels=list;sel=list.length?list[list.length-1]:null;}
 function toggleSel(r,c){setSel(isSel(r,c)?sels.filter(q=>!(q.r===r&&q.c===c)):sels.concat([{r,c}]));}
@@ -2305,25 +2291,6 @@ function renderFloor(){
     ?`<span class="pill ok">Complete, ready to print</span>`
     :`<span class="req${risers===n?' met':''}">Risers <i>${risers}/${n}</i></span><span class="req${tops===n?' met':''}">Toppers <i>${tops}/${n}</i></span>`);
 }
-// Content of the 'Selected cell' modal: the stack on that cell and a button to remove each part.
-function renderInspector(){
-  const el=$('inspector');
-  if(sels.length>1){const t=selStats();
-    el.innerHTML=`<h2>${t.n} tiles selected</h2><p class="sub">${sels.map(q=>cellName(q.r,q.c)).join(', ')}</p><div class="stack"><div><span class="nmc">Toppers and boosters</span><span class="k">${t.caps}</span></div><div><span class="nmc">Walls</span><span class="k">${t.walls}</span></div><div><span class="nmc">Risers</span><span class="k">${t.risers}</span></div></div><div class="actions"><button data-bulk="caps" ${t.caps?'':'disabled'}>Remove toppers / boosters</button><button data-bulk="walls" ${t.walls?'':'disabled'}>Remove walls</button><button data-bulk="rot" ${t.turn?'':'disabled'}>Rotate</button><button class="danger" data-bulk="risers" ${t.risers?'':'disabled'}>Remove risers + all on them</button><button data-bulk="clear">Clear selection</button></div>`;return;}
-  if(!sel){el.innerHTML='<h2>Selected cell</h2><p class="sub">Click a cell (with no part picked) to inspect or remove what is on it.</p>';return;}
-  const lv=state.levels[L],cell=lv.cells[sel.r][sel.c],n=cellName(sel.r,sel.c);
-  const walls=wallKeysAt(lv,sel).map(k=>{const [r,c,s]=k.split(','),own=+r===sel.r&&+c===sel.c;return {k,s:isJoint(s)?s[0]:s,p:CATALOG[lv.walls[k]],at:isJoint(s)?', across '+jointName(+r,+c,s).split('across ')[1]:own?'':' in '+cellName(+r,+c)};});   // at: where a wall goes that isn't on this tile alone
-  let h=`<h2>Cell ${n}</h2><div class="stack">`;
-  h+=`<div><span class="nmc">${cell.cap?thumb(CATALOG[cell.cap.id],26)+CATALOG[cell.cap.id].name:'<i class="sub">no topper</i>'}</span><span class="k">${cell.cap&&isRotatable(CATALOG[cell.cap.id])?'rot '+cell.cap.rot*90+'°':'top'}</span></div>`;
-  h+=`<div><span class="nmc">${cell.riser?thumb(CATALOG[cell.riser],26)+CATALOG[cell.riser].name:'<i class="sub">no riser</i>'}</span><span class="k">base</span></div>`;
-  walls.forEach(({s,p,at})=>h+=`<div><span class="nmc">${thumb(p,26)}${p.name}</span><span class="k">${CORNERS[s]?'corner':'wall'} ${s}${at}</span></div>`);
-  h+='</div><div class="actions">';
-  h+=`<button data-act="rot" ${cell.riser==='riserRound'||(cell.cap&&isRotatable(CATALOG[cell.cap.id]))?'':'disabled'}>${cell.riser==='riserRound'?'Rotate riser':'Rotate topper'}</button>`;
-  h+=`<button data-act="rmcap" ${cell.cap?'':'disabled'}>Remove top</button>`;
-  walls.forEach(({k,s,at})=>h+=`<button data-act="rmwall" data-key="${k}">Remove ${CORNERS[s]?s+' corner'+at:s.length===2?s[0]+(s[1]==='a'?(s[0]==='N'||s[0]==='S'?' west':' north'):(s[0]==='N'||s[0]==='S'?' east':' south'))+' half wall':s+' wall'+at}</button>`);
-  h+=`<button class="danger" data-act="rmriser" ${cell.riser?'':'disabled'}>Remove riser + all on it</button></div>`;
-  el.innerHTML=h;
-}
 // The print list: parts needed, parts the user already owns (editable), and parts left to print.
 function renderBom(){
   const b=bom(state),ids=Object.keys(b);
@@ -2370,7 +2337,7 @@ function renderInvTotals(){
   $('invtotal').textContent=all+(all===1?' part':' parts')+' in total';
 }
 // Rows are updated in place, never rebuilt, so the box being typed in keeps its focus and cursor.
-function setOwn(row,n){const id=row.dataset.inv;owned[id]=n;owned[id]=ownCount(id);save();syncInvRow(row);renderInvTotals();renderBom();renderMenu();}
+function setOwn(row,n){const id=row.dataset.inv;owned[id]=n;owned[id]=ownCount(id);save();syncInvRow(row);renderInvTotals();renderBom();}
 // The print list as CSV text.
 function csv(){
   const b=bom(state);const rows=[['part','source','need','owned','to_print']];
@@ -2381,7 +2348,7 @@ function csv(){
 function pushHist(){redo=[];hist.push(JSON.stringify(state));if(hist.length>60)hist.shift();if(edit)edit.n++;}
 // Redraw every part of the UI from the current state.
 function renderAll(){document.querySelectorAll('.edit-only').forEach(el=>{el.hidden=!armed;});if(tbReady)placeTb();   // the toolbar grows/shrinks with the edit buttons: keep it inside the window
-  renderPalette();renderBoard();renderFloor();renderInspector();renderSelbar();$('selmode').setAttribute('aria-pressed',selMode);$('board').classList.toggle('selecting',selMode&&!armed);renderBom();renderMenu();$('undo').disabled=!hist.length;
+  renderPalette();renderBoard();renderFloor();renderSelbar();$('selmode').setAttribute('aria-pressed',selMode);$('board').classList.toggle('selecting',selMode&&!armed);renderBom();$('undo').disabled=!hist.length;
   $('rotate').disabled=!(armed&&isRotatable(CATALOG[armed]))&&!(!armed&&sels.some(q=>canTurn(state.levels[L].cells[q.r][q.c])));
   $('hint').textContent=armed?('Placing: '+CATALOG[armed].name+(isRotatable(CATALOG[armed])?' · rotation '+armedRot*90+'°':'')+'. Green = allowed, red = blocked (hover to see why).'+(CATALOG[armed].inner?' It goes in an empty cell, in the angle between two risers.':sidesFor(CATALOG[armed]).includes(JOINTS[0])?' The long targets join two risers; the short ones keep it on one.':'')+(areaPart()?' Drag across cells to fill a block; filled cells are skipped.':'')+' Green check saves, red X cancels.'):'Pick a part below, then click a green target. Drag the board to rotate it. Zoom with + / − (Shift-drag pans when zoomed).';
 }
@@ -2445,7 +2412,7 @@ function rotateSelected(){
 }
 
 // ---------- menu + modal (panels open over the board) ----------
-const PANES={print:'Print list',inventory:'Inventory',cell:'Selected cell',rules:'Stacking rules enforced',settings:'Settings',export:'Export map',new:'Discard this map?',clear:'Are you sure?',keys:'Keyboard shortcuts',about:'About'};
+const PANES={print:'Print list',inventory:'Inventory',rules:'Stacking rules enforced',settings:'Settings',export:'Export map',new:'Discard this map?',clear:'Are you sure?',keys:'Keyboard shortcuts',about:'About'};
 // The panes share one dialog. The opener is remembered so focus returns to the menu button on close.
 let modalOpener=null;
 function openModal(name,opener){
@@ -2453,16 +2420,13 @@ function openModal(name,opener){
   if(name==='inventory'){$('invsearch').value='';renderInventory();}
   document.querySelectorAll('#modal .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===name));
   $('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
-  document.querySelectorAll('.mbtn').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.open===name)));$('settingsbtn').setAttribute('aria-expanded',String(name==='settings'));
+  $('settingsbtn').setAttribute('aria-expanded',String(name==='settings'));
   if(drag){drag=null;}
   const st=$('stage').getBoundingClientRect();if(st.top<0||st.top>innerHeight*.5){try{$('stage').scrollIntoView({block:'start'});}catch(e){}}
   $('modal').querySelector('.dlg').focus();
 }
 function closeModal(){if($('modal').hidden)return;$('modal').hidden=true;$('settingsbtn').setAttribute('aria-expanded','false');
-  document.querySelectorAll('.mbtn').forEach(b=>b.setAttribute('aria-expanded','false'));
   if(modalOpener){try{modalOpener.focus();}catch(e){}}}
-$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;
-  if(!$('modal').hidden&&$('modal').dataset.pane===b.dataset.open)closeModal();else openModal(b.dataset.open,b);});
 $('modal').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal();});
 addEventListener('keydown',e=>{if($('modal').hidden)return;
   if(e.key==='Escape'){e.stopImmediatePropagation();closeModal();return;}
@@ -2472,22 +2436,48 @@ addEventListener('keydown',e=>{if($('modal').hidden)return;
   else if(!(e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!e.target.closest?.('#settabs')){e.stopImmediatePropagation();}   // board shortcuts (R, Q, E, Delete) stay off while a panel is open
 },true);
 // ---------- menu bar ----------
-// Each entry: id, label, run; optional key = shortcut shown, off() = greyed out. '-' draws a line.
+// Each entry: id, label, run; optional key = shortcut shown, sub = small second line,
+// off() = greyed out. '-' draws a line and {note} is text only. items can be a function, for a menu that depends on the board.
 const APP_VERSION='0.1.0';
 const CMD=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl+';
 const boardEmpty=()=>{const lv=state.levels[L];return !lv.cells.flat().some(c=>c.riser)&&!Object.keys(lv.walls).length;};
+// Edit menu, selected tiles: what is on them, then what can be done with it. One tile lists each wall by itself; several share one item.
+function tileItems(){
+  const lv=state.levels[L],t=selStats(),one=sels.length===1,cell=one?lv.cells[sel.r][sel.c]:null;
+  const note=!sels.length?'<b>No tile selected</b>Click a tile on the board to change it.'
+    :one?`<b>Tile ${cellName(sel.r,sel.c)}</b>${[cell.cap&&CATALOG[cell.cap.id].name,cell.riser&&CATALOG[cell.riser].name].filter(Boolean).join(' on ')||'No riser'}`
+    :`<b>${t.n} tiles selected</b>${sels.map(q=>cellName(q.r,q.c)).join(', ')}`;
+  const walls=one?wallKeysAt(lv,sel).map(k=>{
+    const [r,c,s]=k.split(','),joint=isJoint(s),side=joint?s[0]:s,ns=s[0]==='N'||s[0]==='S';
+    const at=joint?', across '+jointName(+r,+c,s).split('across ')[1]:+r===sel.r&&+c===sel.c?'':' in '+cellName(+r,+c);   // where a wall goes that isn't on this tile alone
+    const what=CORNERS[side]?side+' corner'+at:side.length===2?side[0]+(side[1]==='a'?(ns?' west':' north'):(ns?' east':' south'))+' half wall':side+' wall'+at;
+    return {id:'wall:'+k,label:'Remove '+what,sub:CATALOG[lv.walls[k]].name,run:()=>removeLoc({t:'wall',L,r:+r,c:+c,side:s},'Removed wall')};}):[];
+  return [{note},
+    {id:'rotate',label:armed?'Rotate the part being placed':one&&cell.riser==='riserRound'?'Rotate riser':'Rotate topper',key:'R',off:()=>$('rotate').disabled,run:rotateSelected},
+    {id:'rmcaps',label:'Remove topper or booster',key:'Del',off:()=>!t.caps,run:()=>bulkRemove('caps')},
+    ...(walls.length?walls:[{id:'rmwalls',label:'Remove walls',off:()=>!t.walls,run:()=>bulkRemove('walls')}]),
+    {id:'rmrisers',label:one||!t.n?'Remove riser and all on it':'Remove risers and all on them',off:()=>!t.risers,run:()=>bulkRemove('risers')}];
+}
+// Parts still to print, not counting clips and pipes.
+const toPrint=()=>{const b=bom(state);return Object.keys(b).reduce((n,id)=>n+(CATALOG[id].kind==='accessory'?0:Math.max(0,b[id]-Math.min(owned[id]||0,b[id]))),0);};
 const MENUS=[
   {id:'file',label:'File',items:[
     {id:'new',label:'New',run:b=>{if(boardEmpty())newMap();else openModal('new',b);}},
     {id:'export',label:'Export…',off:boardEmpty,run:b=>{$('exportio').value=layoutText();openModal('export',b);}}]},
-  {id:'edit',label:'Edit',items:[
+  {id:'edit',label:'Edit',items:()=>[
     {id:'undo',label:'Undo',key:CMD+'Z',off:()=>!hist.length,run:()=>$('undo').click()},
     {id:'redo',label:'Redo',key:CMD+'Y',off:()=>!redo.length,run:doRedo},
+    '-',
+    ...tileItems(),
     '-',
     {id:'clear',label:'Clear Board…',off:boardEmpty,run:b=>openModal('clear',b)},
     '-',
     {id:'settings',label:'Settings…',run:b=>openModal('settings',b)}]},
+  {id:'view',label:'View',items:()=>[
+    {id:'print',label:'Print List…',key:toPrint()?toPrint()+' to print':'',run:b=>openModal('print',b)},
+    {id:'inventory',label:'Inventory…',run:b=>openModal('inventory',b)}]},
   {id:'help',label:'Help',items:[
+    {id:'rules',label:'Rules',run:b=>openModal('rules',b)},
     {id:'keys',label:'Keyboard shortcuts',run:b=>openModal('keys',b)},
     {id:'about',label:'About',run:b=>openModal('about',b)}]}];
 // The table in Help > Keyboard shortcuts. TODO: custom shortcuts (a later feature) get their own rows here.
@@ -2505,19 +2495,22 @@ $('keys').innerHTML='<table><thead><tr><th>Action</th><th>Shortcut</th></tr></th
 $('appver').textContent=APP_VERSION;
 $('menubar').innerHTML=MENUS.map(m=>`<div class="mdrop"><button class="mtop" id="mb-${m.id}" aria-haspopup="menu" aria-expanded="false">${m.label}</button><div class="mpop" role="menu" aria-labelledby="mb-${m.id}" hidden></div></div>`).join('');
 let hoverAt=-1e9;   // when pointing opened a menu: a click that follows at once must not close it again
+let menuNow=[];   // items of the open menu
 const menuOpen=()=>document.querySelector('.mtop[aria-expanded=true]');
 const menuItems=()=>[...document.querySelectorAll('.mpop:not([hidden]) .mitem')];
 function openMenu(id,at){
   closeMenu();closeModal();closeAsk();
   const b=$('mb-'+id),pop=b.nextElementSibling;
-  pop.innerHTML=MENUS.find(m=>m.id===id).items.map(x=>x==='-'?'<hr>':`<button class="mitem" role="menuitem" tabindex="-1" data-cmd="${x.id}"${x.off&&x.off()?' aria-disabled="true"':''}><span>${x.label}</span>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`).join('');
-  pop.hidden=false;b.setAttribute('aria-expanded','true');
+  const items=MENUS.find(m=>m.id===id).items;menuNow=typeof items==='function'?items():items;
+  pop.innerHTML=menuNow.map(x=>x==='-'?'<hr>':x.note?`<div class="mnote">${x.note}</div>`:`<button class="mitem" role="menuitem" tabindex="-1" data-cmd="${x.id}"${x.off&&x.off()?' aria-disabled="true"':''}><span>${x.label}${x.sub?`<small>${x.sub}</small>`:''}</span>${x.key?`<kbd>${x.key}</kbd>`:''}</button>`).join('');
+  pop.hidden=false;pop.style.left='0';b.setAttribute('aria-expanded','true');
+  const over=pop.getBoundingClientRect().right-(document.documentElement.clientWidth-8);if(over>0)pop.style.left=-over+'px';   // keep it on a narrow screen
   if(at!=null)menuItems().at(at).focus();
 }
 function closeMenu(refocus){const b=menuOpen();if(!b)return;b.setAttribute('aria-expanded','false');b.nextElementSibling.hidden=true;if(refocus)b.focus();}
 $('menubar').addEventListener('click',e=>{
   const i=e.target.closest('.mitem'),b=e.target.closest('.mtop'),o=menuOpen();
-  if(i){if(i.getAttribute('aria-disabled')==='true')return;closeMenu(true);MENUS.flatMap(m=>m.items).find(x=>x.id===i.dataset.cmd).run(o);}
+  if(i){if(i.getAttribute('aria-disabled')==='true')return;closeMenu(true);menuNow.find(x=>x.id===i.dataset.cmd).run(o);}
   else if(b){if(b!==o)openMenu(b.id.slice(3));else if(e.timeStamp-hoverAt>400)closeMenu();}});
 $('menubar').addEventListener('pointerover',e=>{const b=e.target.closest('.mtop'),o=menuOpen();if(e.pointerType==='mouse'&&b&&o&&b!==o){openMenu(b.id.slice(3));hoverAt=e.timeStamp;}});   // with one menu open, pointing at another opens it
 addEventListener('pointerdown',e=>{if(menuOpen()&&!e.target.closest('.mdrop'))closeMenu();},true);
@@ -2535,12 +2528,6 @@ addEventListener('keydown',e=>{
   else{if(e.key!=='Enter'&&e.key!==' ')e.preventDefault();e.stopImmediatePropagation();return;}   // Enter and Space press the item; board shortcuts stay off while a menu is open
   e.preventDefault();e.stopImmediatePropagation();
 },true);
-// Menu badge (parts left to print) and the selected-cell label.
-function renderMenu(){
-  const b=bom(state);let pr=0;Object.keys(b).forEach(id=>{if(CATALOG[id].kind!=='accessory')pr+=Math.max(0,b[id]-Math.min(owned[id]||0,b[id]));});
-  $('mcount').textContent=pr?String(pr):'';$('mcount').title=pr?pr+' parts still to print (not counting clips and pipes)':'';
-  $('mcell').textContent=sels.length>1?sels.length+' tiles':sel?'Cell '+cellName(sel.r,sel.c):'Selected cell';
-}
 // ---------- edit session: pick a part -> place freely -> green check keeps, red X can undo ----------
 // An edit session starts when a part is picked: base = the board at that moment (used by the red X),
 // hist = the undo stack then, n = number of changes since.
@@ -2596,15 +2583,8 @@ $('miso').addEventListener('click',()=>setMode('iso'));
 $('vleft').addEventListener('click',()=>spinView(-1));
 $('vright').addEventListener('click',()=>spinView(1));
 $('resetview').addEventListener('click',resetView);
-$('inspector').addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b||!sel)return;const a=b.dataset.act;
-  if(a==='rot')rotateSelected();
-  if(a==='rmcap')removeLoc({t:'cap',L,r:sel.r,c:sel.c},'Removed top');
-  if(a==='rmwall'){const [r,c,side]=b.dataset.key.split(',');removeLoc({t:'wall',L,r:+r,c:+c,side},'Removed wall');}
-  if(a==='rmriser')removeLoc({t:'riser',L,r:sel.r,c:sel.c},'Removed riser');
-});
 $('bom').addEventListener('input',e=>{const i=e.target.dataset.own;if(!i)return;owned[i]=Math.max(0,parseInt(e.target.value,10)||0);save();
-  const keep=e.target.id,pos=e.target.selectionStart;renderBom();renderMenu();const n=$(keep);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}});
+  const keep=e.target.id,pos=e.target.selectionStart;renderBom();const n=$(keep);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}});
 // Inventory: the - and + buttons, and typing a count. An emptied box counts as 0 and shows it again on leaving the box.
 $('invsearch').addEventListener('input',renderInventory);
 $('inventory').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b)return;const row=b.closest('[data-inv]');
@@ -2706,8 +2686,6 @@ body>nav #fsb{margin-left:auto}
 #fsnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(420px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px}
 #fsnote:empty{display:none}
 @media(pointer:coarse){#fsb{height:42px;min-width:42px}}
-@media(max-width:1215px){header .sub,header .badge{display:none}}
-@media(max-width:895px){#menubar{flex:1 1 0!important}#menubar~#menu{order:1;flex:1 0 100%}#fsb[aria-pressed=true] span{display:none}}
 body.fs .app{max-width:none}body.fs #board{max-height:max(72vh,calc(100vh - 215px))}
 body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padding-right:56px;min-height:36px}body.fill #board{max-height:max(80vh,calc(100vh - 150px))}
 </style>

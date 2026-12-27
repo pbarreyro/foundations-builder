@@ -40,11 +40,11 @@ with sync_playwright() as p:
           const e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return !(e&&e.closest('.etgt')===g);}).map(g=>g.dataset.r+g.dataset.c+g.dataset.side)""")
         n=pg.locator('#board .etgt.valid').count();print('yaw',yaw,'targets',n,'not clickable at the middle:',bad);assert n==16 and not bad
     pg.click('#editok')
-    # remove it through the second riser; the selection bar and the cell panel both know about it
+    # remove it through the second riser; the selection bar and the Edit menu both know about it
     pg.evaluate("__cf.place('wall01',{r:4,c:3,side:'Sba'})");pg.click('#m2d')
     pg.click('#board .tgt[data-r="4"][data-c="4"]');assert '(1)' in pg.inner_text('#selbar [data-bulk="walls"]')
-    pg.click('#menu button[data-open="cell"]');txt=pg.inner_text('#inspector');assert 'across E4-E5' in txt,txt
-    pg.click('#inspector [data-key="4,3,Sba"]');assert walls()=={}
+    pg.click('#mb-edit');w='[data-cmd="wall:4,3,Sba"]';txt=pg.inner_text(w);assert 'across E4-E5' in txt,txt
+    pg.click(w);assert walls()=={}
     pg.keyboard.press('Escape');pg.click('#undo');assert list(walls())==['4,3,Sba']
     pg.reload();assert list(walls())==['4,3,Sba']   # saved and accepted on load
     b.close()

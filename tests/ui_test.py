@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.click('[data-part="wall02"]')
     print('wall on board riser valid targets in cell A1:',pg.locator('#board .etgt.valid[data-r="0"][data-c="0"]').count())
     pg.click('#editok')
-    pg.click('[data-open=print]')   # the print list now lives in a panel over the board
+    pg.click('#mb-view'); pg.click('[data-cmd=print]')   # the print list now lives in a panel over the board
     print('BOM:',pg.evaluate("document.getElementById('bom').innerText.replace(/\\n/g,' ').replace(/\\t/g,' ')")[:400])
     pg.fill('#own-riser4','3')
     print('print riser4 after own=3:',pg.evaluate("[...document.querySelectorAll('#bom tr')].find(r=>r.innerText.includes('4 Way')).innerText.replace(/\\s+/g,' ')"))

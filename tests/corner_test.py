@@ -32,8 +32,8 @@ with sync_playwright() as p:
     pg.locator('#board .etgt.valid').dispatch_event('click')
     assert pg.evaluate("__cf.state.levels[0].walls['4,4,NW']")=='cornerInner'
     # remove it through the riser it clips to, undo, then through the empty cell it stands in
-    pg.click('#editok');pg.click(cellsel(3,4));pg.click('#menu button[data-open="cell"]')
-    assert 'NW in E5' in pg.inner_text('#inspector');pg.click('#inspector [data-key="4,4,NW"]');assert n()==1
+    pg.click('#editok');pg.click(cellsel(3,4));pg.click('#mb-edit')
+    w='[data-cmd="wall:4,4,NW"]';assert 'NW corner in E5' in pg.inner_text(w);pg.click(w);assert n()==1
     pg.keyboard.press('Escape');pg.click('#undo');assert n()==2
     pg.click(cellsel(4,4));assert '(1)' in pg.inner_text('#selbar [data-bulk="walls"]');pg.click('#selbar [data-bulk="walls"]');assert n()==1
     pg.click('#undo');assert n()==2;pg.keyboard.press('Escape')
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     print('walls:',pg.evaluate("JSON.stringify(__cf.state.levels[0].walls)"))
     pg.click('#miso');pg.wait_for_timeout(300);pg.screenshot(path='/tmp/corner_iso.png')
     part('cornerOuter');pg.wait_for_timeout(200);pg.screenshot(path='/tmp/corner_iso_armed.png');pg.click('#editok')
-    pg.click('#menu button:has-text("Print list")');pg.wait_for_timeout(200)
+    pg.click('#mb-view');pg.click('[data-cmd=print]');pg.wait_for_timeout(200)
     print('bom clip row:',pg.evaluate("[...document.querySelectorAll('#modal tr, #modal li, #modal .row')].map(e=>e.textContent.trim().replace(/\\s+/g,' ')).filter(t=>/clip|Corner/i.test(t)).join(' | ')"))
     pg.keyboard.press('Escape')
 
