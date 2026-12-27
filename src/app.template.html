@@ -42,8 +42,8 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 #keys th,#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:45%;font-weight:600}
 #about h3{margin:0;font-size:17px}#about h4{margin:14px 0 2px;font-size:13.5px}#about p{margin:0 0 6px}
 @media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}}
-@media(max-width:1160px){header .sub,header .badge{display:none}}
-@media(max-width:840px){header{padding:2px 12px 6px;gap:2px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#menubar{flex:0 0 100%}#menu{margin-left:0!important}}   /* phones: menus on the first row, panel buttons on the second */
+@media(max-width:1215px){header .sub,header .badge{display:none}}
+@media(max-width:895px){header{padding:2px 12px 6px;gap:2px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#menubar{flex:0 0 100%}#menu{margin-left:0!important}}   /* phones: menus on the first row, panel buttons on the second */
 .mbtn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:13px}
 .mbtn i{font-style:normal;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:99px;padding:0 6px;min-width:18px;text-align:center}.mbtn i:empty{display:none}
 .mbtn[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
@@ -1129,6 +1129,7 @@ const SHORTCUTS=[
   ['Select tiles on or off','S'],['Rotate the topper or round riser','R'],['Remove the topper or booster from the selected tiles','Delete or Backspace'],
   ['Rotate the view left','Q'],['Rotate the view right','E'],
   ['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],
+  ['Full screen on or off','F'],['Leave full screen','Esc'],
   ['Add a tile to the selection','Shift or '+CMD.replace('+','')+' and click'],['Select a block of tiles',CMD.replace('+','')+' and drag'],
   ['Move the board when zoomed in','Shift and drag'],['Zoom at the pointer',CMD.replace('+','')+' and mouse wheel'],
   ['Move through the menus','Arrow keys, Home, End, Enter']];

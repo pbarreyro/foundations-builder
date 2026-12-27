@@ -35,16 +35,16 @@ with sync_playwright() as p:
     pg.click('[data-open=print]'); pg.fill('#io',clip); pg.click('#loadjson'); pg.keyboard.press('Escape'); ok('the export loads',st()==s0); pg.reload(); ok('kept after reload',st()==s0)
     # windows
     run('edit','settings'); a=title(); same=pg.is_visible('#setfps'); pg.keyboard.press('Escape'); pg.click('#settingsbtn'); ok('Settings is the toolbar window',same and a==title()=='Settings'); pg.keyboard.press('Escape')
-    run('help','keys'); keys=pg.inner_text('#keys'); ok('shortcut table',title()=='Keyboard shortcuts' and all(k in keys for k in ('Ctrl+Z','Ctrl+Y','Esc','Delete')) and pg.locator('#keys tbody tr').count()==16,pg.locator('#keys tbody tr').count()); pg.screenshot(path='menubar_keys.png'); pg.keyboard.press('Escape')
+    run('help','keys'); keys=pg.inner_text('#keys'); ok('shortcut table',title()=='Keyboard shortcuts' and all(k in keys for k in ('Ctrl+Z','Ctrl+Y','Esc','Delete')) and pg.locator('#keys tbody tr').count()==18,pg.locator('#keys tbody tr').count()); pg.screenshot(path='menubar_keys.png'); pg.keyboard.press('Escape')
     run('help','about'); ab=pg.inner_text('#about'); ok('About',all(k in ab for k in ('Version 0.1.0','designed by Philippe Barreyro (pheep)','Tired World Studio','Printable Scenery')) and '©' not in ab); pg.screenshot(path='menubar_about.png'); pg.click('#modal .dclose')
     # keyboard and pointer
     pg.focus('#mb-file'); pg.keyboard.press('ArrowDown'); ok('Down opens on the first item',act()=='new'); pg.keyboard.press('ArrowUp'); ok('Up wraps',act()=='export'); pg.keyboard.press('ArrowRight'); ok('Right opens the next menu',act()=='undo')
     s1=st(); y=ev("__cf.yaw"); pg.keyboard.press('q'); pg.keyboard.press('Delete'); pg.wait_for_timeout(500); ok('board shortcuts off while a menu is open',st()==s1 and ev("__cf.yaw")==y); pg.keyboard.press('Escape'); ok('Esc returns to the menu button',act()=='mb-edit')
     pg.click('#mb-file'); pg.click('#mb-help'); ok('moving to a menu and clicking leaves it open',pg.is_visible('[data-cmd=about]')); pg.mouse.click(650,700); ok('a click elsewhere closes it',pg.locator('.mpop:visible').count()==0)
     ev("scrollTo(0,500)"); ok('fixed to the top',ev("document.querySelector('header').getBoundingClientRect().top")==0)
-    for w in (320,360,412,761,841,1161):
+    for w in (320,360,412,761,896,1216):
         cx=b.new_context(viewport={'width':w,'height':740},has_touch=w<700,is_mobile=w<700); q=cx.new_page(); q.on('pageerror',lambda e:errs.append(str(e))); q.goto(URL); q.evaluate("for(let r=0;r<8;r++)for(let c=0;c<8;c++)__cf.place('riser4',{r,c})")
-        h=q.evaluate("[document.documentElement.scrollWidth,document.querySelector('header').offsetHeight]"); ok(f'{w}px: bar fits',h[0]<=w and h[1]<=(100 if w<=840 else 55),h)
+        h=q.evaluate("[document.documentElement.scrollWidth,document.querySelector('header').offsetHeight]"); ok(f'{w}px: bar fits',h[0]<=w and h[1]<=(100 if w<=895 else 55),h)
         for m in ('file','edit','help'):
             q.click('#mb-'+m); r=q.evaluate("(()=>{const e=document.querySelector('.mpop:not([hidden])').getBoundingClientRect();return [e.left,e.right,e.bottom]})()"); ok(f'{w}px: {m} on screen',r[0]>=0 and r[1]<=w and r[2]<=740,r)
         if w==360:

@@ -1,0 +1,64 @@
+<!-- Full screen: one button in the page's top bar (or the F key) that turns into Exit. This block works by itself, so the same one is pasted into the other
+     project pages. Where an app or browser refuses full screen (iPhone, some in-app viewers), a page with a board falls back to "fill": the top bar hides
+     and the board gets that room; other pages say why nothing happened. -->
+<style>
+#fsb{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;align-self:center;height:36px;min-width:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#fsb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#fsb svg{flex:none}
+#fsb span{display:none}#fsb[aria-pressed=true] span{display:inline}#fsb[aria-pressed=true]{border-color:var(--accent)}
+body>nav #fsb{margin-left:auto}
+#fsb.pin{position:fixed;top:10px;right:10px;z-index:25;background:var(--panel);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#fsnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(420px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px}
+#fsnote:empty{display:none}
+@media(pointer:coarse){#fsb{height:42px;min-width:42px}}
+@media(max-width:1215px){header .sub,header .badge{display:none}}
+@media(max-width:895px){#menubar{flex:1 1 0!important}#menubar~#menu{order:1;flex:1 0 100%}#fsb[aria-pressed=true] span{display:none}}
+body.fs .app{max-width:none}body.fs #board{max-height:max(72vh,calc(100vh - 215px))}
+body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padding-right:56px;min-height:36px}body.fill #board{max-height:max(80vh,calc(100vh - 150px))}
+</style>
+<div id="fsnote" role="status"></div>
+<script>
+(()=>{
+  const root=document.documentElement,body=document.body,find=s=>document.querySelector(s),board=find('#board'),note=find('#fsnote');
+  const icon=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const btn=document.createElement('button');btn.id='fsb';btn.type='button';
+  // Where the button goes: the speed test's bar, the print tracker's bar, the brand sheet's links, or the page's header.
+  const home=find('#ftbar')||find('#bar')||find('body>nav>div')||find('body>header')||body;
+  const before=home.id==='bar'?find('#msg'):home.id==='ftbar'?find('#ftout'):null;
+  const sticky=home!==body&&home.id!=='ftbar'&&['sticky','fixed'].includes(getComputedStyle(home.closest('header,nav,#bar')||home).position);
+  let fill=false,timer=0;
+  const isOn=()=>fill||!!document.fullscreenElement;
+  function say(t){note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>{note.textContent='';},7000);}
+  function show(){
+    const on=isOn(),name=on?'Exit full screen':'Full screen',pin=home===body||fill||(on&&!sticky);
+    btn.innerHTML=icon(on?'M6 6l12 12M18 6 6 18':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')+'<span>Exit</span>';
+    btn.title=name+' (F)';btn.setAttribute('aria-label',name);btn.setAttribute('aria-pressed',on);
+    btn.classList.toggle('pin',pin);
+    const to=fill?body:home,had=document.activeElement===btn;
+    if(btn.parentNode!==to){to.insertBefore(btn,to===home?before:null);if(had)btn.focus({preventScroll:true});}
+    body.classList.toggle('fs',on);body.classList.toggle('fill',fill);
+  }
+  async function toggle(){
+    note.textContent='';
+    if(document.fullscreenElement){await document.exitFullscreen();return;}
+    if(fill)setFill(false);
+    else if(body.classList.contains('ftrun'))say('Full screen is off while the test runs.');
+    else{
+      try{if(!document.fullscreenEnabled)throw 0;await root.requestFullscreen({navigationUI:'hide'});}
+      catch(e){
+        if(board)setFill(true);
+        say((board?'This app keeps its own bars on screen, so the board fills the rest.':'This app does not let pages go full screen.')+' For real full screen, open this page in a browser on a computer or Android.');
+      }
+    }
+  }
+  function setFill(v){fill=v;show();dispatchEvent(new Event('resize'));}
+  btn.addEventListener('click',toggle);
+  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)fill=false;show();});
+  // Browsers take Esc for themselves in real full screen. Where Esc does reach the page, it first does its usual jobs: closing a window or menu, or stopping an edit.
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+    if(e.key==='Escape'&&isOn()&&!find('dialog[open],#modal:not([hidden]),#ask:not([hidden]),.mpop:not([hidden]),.edit-only:not([hidden]),#selbar:not([hidden]),#dr.on'))toggle();
+    if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!find('dialog[open]'))toggle();
+  },true);
+  show();
+})();
+</script>
