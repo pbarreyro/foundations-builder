@@ -42,6 +42,11 @@ with sync_playwright() as p:
     ok('turning rebuilds nothing',g.evaluate("__cf.gl.stats.builds")==n0)
     g.mouse.dblclick(*at(-1.5,3));g.wait_for_timeout(400);ok('double-click beside the board resets the view',abs(g.evaluate("__cf.yaw")-45)<.5,g.evaluate("__cf.yaw"))
     g.evaluate("__cf.setZoom(4,null,null,true)");arm('cobble01');g.mouse.click(*at(2,3,z=.42));ok('clicking works while zoomed in',(cell(2,3)['cap'] or {}).get('id')=='cobble01',cell(2,3));done();g.evaluate("__cf.setZoom(2,null,null,true)")
+    # the shapes the board is built from
+    span,steps=g.evaluate("""()=>{const make=id=>{const q=[],M=modeller(false,1,0,0,0,0,1,q);M.exact=M.board=true;modelPart(M,CATALOG[id]);M.each();return q};
+      const w=make('wallRound'),z=[...new Set(make('wallStairsCF1').filter(p=>p[1]>.29&&p[1]<.301).map(p=>Math.round(p[2]*1e4)/1e4))];return [[Math.min(...w.map(p=>p[0])),Math.min(...w.map(p=>p[1]))],z]}""")
+    top=max(steps);ok('round corner wall: both straight ends reach the tile edge',all(abs(v+.4)<1e-6 for v in span),span)
+    ok('6in Stairs: 13 equal steps',all(any(abs(top*k/13-z)<2e-3 for z in steps) for k in range(1,14)),steps)
     # the same points on both boards, every kind of part, random views
     res=g.evaluate("""()=>{const e=document.getElementById('setgl'),R=document.getElementById('board').getBoundingClientRect(),set=v=>{e.checked=v;e.dispatchEvent(new Event('change'))},key=t=>t?[t.r,t.c,t.side].join():'';let sd=7,n=0,same=0,hit=0;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
       for(const arm of [null,'riser4','cobble01','wall01','wall3','cornerOuter','wallRound','edgeStraight'])for(let v=0;v<3;v++){__cf.arm(arm);__cf.setView(rnd()*360,22+rnd()*30);

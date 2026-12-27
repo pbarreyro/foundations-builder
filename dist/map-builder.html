@@ -1256,14 +1256,17 @@ function modelStairWall(M, p) {
 }
 // --- 6in Stairs: a flight running along the wall, with a landing half way
 function modelStairsAlong(M, p) {
-  const col = PART_COL.wall, T = .1, D = .3, H = WALL_H;
+  const col = PART_COL.wall, T = .1, D = .3, E = M.board ? .29 : .24, H = WALL_H;
   M.box(0, 0, 0, 1, T, H, col, { stone: 4, noTop: true, flat: ['back'], back: f => M.slots(f, [.25, .75]), front: f => M.disc(f, .77, .4, .036, shade(col, 1.0)) + M.disc(f, .77, .4, .023, PART_COL.ink, false) + M.quad(f, .9, .37, .95, .42, shade(col, 1.0)) });
-  M.coping('x', .24, 1, -.004, T + .01, H, col, 3);
-  M.box(0, 0, H, .24, T, H + .029, col);   // the wall under the back of the top landing
+  M.coping('x', E, 1, -.004, T + .01, H, col, 3);
+  M.box(0, 0, H, E, T, H + .029, col);   // the wall under the back of the top landing
   const cols = [[0, .24, H + .03]], n1 = 4, n2 = 6, r = (H + .03) / (n1 + n2 + .0);   // [x0, x1, height] of each tread
   for (let i = 1; i < n1; i++) cols.push([.24 + (i - 1) * .05, .24 + i * .05, H + .03 - i * r]);
   cols.push([.39, .57, H + .03 - n1 * r]);
   const x0 = .57, dx = (1 - x0) / (n2 - 1); for (let i = 1; i < n2; i++) cols.push([x0 + (i - 1) * dx, x0 + i * dx, H + .03 - (n1 + i) * r]);
+  // On the board: 13 equal rises, as measured on the part (3 treads above the landing, 8 below it). The approved icon keeps its simpler steps.
+  if (M.board) { const top = H + .03, up = top / 13; let x = E, n = 13; cols.length = 0; cols.push([0, x, top]);
+    for (const [k, w] of [[3, .055], [1, .165], [8, .0475]]) for (let i = 0; i < k; i++) { cols.push([x, x + w, --n * up]); x += w; } }
   cols.forEach(([a, b, z], k) => M.box(a, T, 0, b, D, z, col, { skip: ['front', 'back'], left: k ? null : f => M.stone(f, _sq(0, 0, f.w, z), col, 12), lid: 1.24, top: () => { if (b - a < .1) return ''; const w = inkwell(); bricks(a, b, k ? T : 0, D, 5, .07, .085, .008, (q, t) => { const c = clipConvex(q, _sq(a, k ? T : 0, b, D)); if (c) w.add(shade(col, 1.2 * TONES[t]), c.map(v => M.P(v[0], v[1], z))); }); return `<path d="${_d([M.P(a, k ? T : 0, z), M.P(b, k ? T : 0, z), M.P(b, D, z), M.P(a, D, z)])}" fill="${shade(col, .8)}"/>` + w.svg(); } }));
   M.add([0, D, 0, 1, D + .001, H], () => { const f = M.sides(0, 0, 1, D).front; if (!f.seen) return ''; let s = '';   // one stone face across all the treads
     cols.forEach(([a, b, z]) => { s += M.stone(f, _sq(a, 0, b, z - .03), col, 9) + M.quad(f, a, z - .035, b, z, shade(col, FRONT * 1.2)); });
@@ -1294,7 +1297,7 @@ function modelCorner(M, p) {
 }
 // --- Round Corner Wall: the curve faces the viewer, the hollow side meets the riser
 function modelRoundWall(M, p) {
-  const col = PART_COL.wall, T = WALL_T, R = M.board ? ROUND_R + T : .66, leg = M.board ? .26 : .16, H = WALL_H, tl = .1, arc = R * Math.PI / 2, W = arc + 2 * tl;
+  const col = PART_COL.wall, T = WALL_T, tl = .1, R = M.board ? ROUND_R + T : .66, leg = M.board ? 1 - ROUND_R - tl : .16, H = WALL_H, arc = R * Math.PI / 2, W = arc + 2 * tl;
   const angle = u => Math.max(0, Math.min(Math.PI / 2, (u - tl) / R)), norm = u => [Math.sin(angle(u)), Math.cos(angle(u))];
   const pos = (u, rad) => { if (u < tl) return [u - tl, rad]; if (u > tl + arc) return [rad, tl + arc - u]; const a = (u - tl) / R; return [rad * Math.sin(a), rad * Math.cos(a)]; };
   const curve = shift => ({ curve: true, w: W, shift, at: (u, v) => { const q = pos(u, R), w = M.P(q[0], q[1], v); if (M.curved) M.curved(w, u, v, t => pos(t, R)); return w; }, lit: u => M.litSoft(norm(u)) });
