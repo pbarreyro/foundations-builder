@@ -17,18 +17,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-ap
 <body>
 <style>
 /* Layout: header and menu, the board card, modal and confirm dialogs. */
-header{padding:6px 20px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line)}
-h1{font-size:17px;margin:0;white-space:nowrap}
+header{padding:0 10px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line)}
+h1{font-size:14px;margin:0;white-space:nowrap}
 .sub{color:var(--mute);font-size:13px}
 .badge{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mute)}
-.app{display:flex;flex-direction:column;gap:14px;padding:10px 20px 28px;max-width:1240px;margin:0 auto}
-.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}
-.col{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-header{position:sticky;top:0;z-index:15;background:var(--bg)}
+header{position:sticky;top:0;flex:none;z-index:15;background:var(--bg)}
 /* Menu bar and its drop-downs. */
 #menubar{display:flex}.mdrop{position:relative}
-.mtop{height:36px;padding:0 11px;border-color:transparent;background:transparent;font-size:14px}
+.mtop{height:28px;padding:0 10px;border-color:transparent;background:transparent;font-size:13.5px}
 .mtop[aria-expanded=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .mtop:focus-visible,.mitem:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .mpop{position:absolute;top:calc(100% + 3px);left:0;z-index:1;width:max-content;min-width:200px;max-width:calc(100vw - 16px);max-height:calc(100vh - 60px);overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.22)}
@@ -67,26 +64,25 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 @keyframes g-side{0%,24%{transform:translate(-44px,0)}70%,100%{transform:none}}
 @keyframes g-turn{0%,24%{transform:rotate(80deg)}70%,100%{transform:rotate(10deg)}}
 @keyframes g-tilt{0%,38%{transform:scale(1,.75)}70%,100%{transform:scale(1,1.25)}}
-@keyframes g-down{0%,24%{transform:translate(-12px,-26px)}38%{transform:translate(0,-26px)}70%,100%{transform:none}}
+@keyframes g-down{0%,38%{transform:translate(0,-26px)}70%,100%{transform:none}}
 @keyframes g-out1{0%,24%{transform:translate(15px,9px)}70%,100%{transform:none}}
 @keyframes g-out2{0%,24%{transform:translate(-15px,-9px)}70%,100%{transform:none}}
 @keyframes g-grow{0%,24%{transform:scale(.6)}70%,100%{transform:none}}
 @keyframes g-pan{0%,24%{transform:translate(-26px,8px)}70%,100%{transform:none}}
 @keyframes g-back{0%,48%{transform:scale(1.2) rotate(17deg)}68%,100%{transform:none}}
 #about h3{margin:0;font-size:17px}#about h4{margin:14px 0 2px;font-size:13.5px}#about p{margin:0 0 6px}
-@media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}.mitem[data-cmd=print] kbd{display:inline}}
-header #fsb{margin-left:auto}
+@media(pointer:coarse){.mtop{height:34px;font-size:14.5px}.mitem{min-height:44px}.mitem kbd{display:none}.mitem[data-cmd=print] kbd{display:inline}}
 @media(max-width:920px){header .sub,header .badge{display:none}}
-@media(max-width:600px){header{padding:1px 12px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}   /* phones: just the menus and the full screen button */
-#ask{position:absolute;inset:0;z-index:32;display:flex;justify-content:center;align-items:flex-start;border-radius:inherit}
+@media(max-width:600px){header{padding:0 6px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}   /* phones: just the menus */
+#ask{position:fixed;inset:var(--hh,29px) 0 0;z-index:32;display:flex;justify-content:center;align-items:flex-start}
 #ask[hidden]{display:none}
-#ask .backdrop{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#ask .dlg{position:sticky;top:120px;margin:120px 12px 16px;width:min(440px,100%);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);outline:0}
+#ask .backdrop{position:absolute;inset:0;background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#ask .dlg{position:relative;margin:8vh 12px 12px;width:min(440px,100%);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);outline:0}
 #ask p{margin:0 0 12px}#ask button.danger{border-color:var(--bad);color:var(--bad)}#ask button.link{border:0;background:transparent;text-decoration:underline;color:var(--mute)}
-#modal{position:absolute;inset:0;z-index:30;display:flex;justify-content:center;align-items:flex-start;border-radius:inherit}
+#modal{position:fixed;inset:var(--hh,29px) 0 0;z-index:30;display:flex;justify-content:center;align-items:flex-start}
 #modal[hidden]{display:none}
-#modal .backdrop{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-#modal .dlg{position:sticky;top:76px;margin:76px 12px 16px;width:min(580px,100%);max-height:calc(100vh - 110px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);outline:0}
+#modal .backdrop{position:absolute;inset:0;background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#modal .dlg{position:relative;margin:min(5vh,40px) 12px 12px;width:min(580px,100%);max-height:calc(100% - min(5vh,40px) - 12px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);outline:0}
 .dhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px}
 .dhead h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .dclose{border:0;background:transparent;padding:4px;line-height:0;border-radius:6px}
@@ -117,26 +113,24 @@ header #fsb{margin-left:auto}
   <span class="sub" id="dims"></span>
   <span class="badge">Proof of concept</span>
 </header>
-<!-- Main column: the board card (hint, 2D/Isometric toggle, zoom, floor widget, SVG board, status line,
-     floating toolbar) followed by the parts palette. Everything inside is drawn or wired up by the script below. -->
+<!-- Workspace: the board card (floor widget, 2D/Isometric toggle, SVG board, hint and status line, toolbar) and the parts
+     list, which sits beside the board or in a dock under it. Everything inside is drawn or wired up by the script below. -->
 <div class="app">
   <section class="card" id="stage">
     <div class="stagebar">
-      <div id="hint" class="hint">Pick a part below, then click a green target. Drag the board to rotate it.</div>
+      <button id="popen" class="icb" title="Show the parts list (P)" aria-label="Show the parts list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM9 4v16M13 9l3 3-3 3"/></svg>Parts</button>
+      <div id="ovl"><aside id="floorw" aria-live="polite" aria-label="Floor requirements"></aside><div id="fps" hidden aria-label="Frames per second"></div></div>
       <div class="seg" role="group" aria-label="Display mode">
-        <button id="m2d" aria-pressed="false">2D</button><button id="miso" aria-pressed="true">Isometric</button>
+        <button id="m2d" aria-pressed="false" title="2D, from above" aria-label="2D"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h15v15h-15z"/></svg></button><button id="miso" aria-pressed="true" title="Isometric (3D)" aria-label="Isometric"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h12.5V21H3zM3 8.5 8.5 3H21v12.5L15.5 21M15.5 8.5 21 3"/><path d="M8.5 3v12.5H21M8.5 15.5 3 21" opacity=".5" stroke-width="1.3"/></svg></button>
       </div>
     </div>
-    <div id="zoomctl" role="group" aria-label="Zoom">
-      <button id="zout" title="Zoom out (-)" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button id="zlvl" aria-label="Zoom level, click to reset">1×</button>
-      <button id="zin" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div id="view">
+      <svg id="board" role="img" aria-label="Riser board"></svg>
+      <div id="selbar" hidden role="toolbar" aria-label="Selected tiles"></div>
     </div>
-    <div id="selbar" hidden role="toolbar" aria-label="Selected tiles"></div>
-    <div id="ovl"><aside id="floorw" aria-live="polite" aria-label="Floor requirements"></aside><div id="fps" hidden aria-label="Frames per second"></div></div>
-    <svg id="board" role="img" aria-label="Riser board"></svg>
-    <div id="status" class="status" aria-live="polite">&nbsp;</div>
-    <div id="dock"><div id="toolbar" class="tb docked" role="toolbar" aria-label="Board tools">
+    <div class="foot">
+    <div class="msg"><div id="hint" class="hint"></div><div id="status" class="status" aria-live="polite">&nbsp;</div></div>
+    <div id="dock" class="glass"><div id="toolbar" class="tb docked" role="toolbar" aria-label="Board tools">
       <button id="undo" class="tbtn " title="Undo (Ctrl/Cmd+Z)" aria-label="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <span class="sep"></span>
       <button id="vleft" class="tbtn " title="Rotate view counter-clockwise (Q)" aria-label="Rotate view counter-clockwise (Q)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
@@ -152,6 +146,7 @@ header #fsb{margin-left:auto}
       <span class="sep"></span>
       <button id="settingsbtn" class="tbtn" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div></div>
+    </div>
 <!-- One modal dialog over the board. Its panes (see PANES in the script) are switched by data-pane. -->
 <div id="modal" hidden>
   <div class="backdrop" data-close></div>
@@ -250,8 +245,8 @@ header #fsb{margin-left:auto}
   </section>
   <!-- Parts palette: search box and the grouped part buttons built by renderPalette(). -->
   <section class="card" id="palette-card">
-    <h2>Parts</h2>
-    <input id="search" type="search" placeholder="Search parts…" aria-label="Search parts">
+    <div class="phead"><h2>Parts</h2><input id="search" type="search" placeholder="Search parts…" aria-label="Search parts"><button id="ptoggle" class="icb"></button></div>
+    <div id="pcats" role="group" aria-label="Jump to a group"></div>
     <div id="palette"></div>
   </section>
 </div>
@@ -268,13 +263,12 @@ button:hover{border-color:var(--accent)}
 button.danger:hover{border-color:var(--bad);color:var(--bad)}
 button:disabled{opacity:.4;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#palette{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:4px 10px}
-#search{max-width:340px}
-.grp{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:12px 0 5px}
-.part{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:5px 7px;border-radius:8px}
+.grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:12px 0 5px}
+.part{position:relative;display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:5px 7px;border-radius:8px}
 .part svg{flex:none;border-radius:4px}
 .part .nm{flex:1;line-height:1.2}
 .part .src{font-size:10px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;white-space:nowrap}
+.part .cnt{position:absolute;left:32px;top:2px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--ink);color:var(--bg);font:600 10.5px/17px system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}.part .cnt:empty{display:none}
 .part.armed{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
 /* Inventory panel: the parts list's groups and thumbnails, with a - [count] + stepper on each row. */
 #modal[data-pane=inventory] .dlg{width:min(980px,100%)}
@@ -282,7 +276,7 @@ button:disabled{opacity:.4;cursor:default}
 .invbar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:4px 0 8px;background:var(--panel)}
 #invsearch{flex:1 1 200px;max-width:340px}
 #inventory{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(285px,100%),1fr));gap:4px 14px}
-#inventory .grp{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:3px}
+#inventory .grp{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:3px}
 .inv{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 7px;border-radius:8px}
 .inv.has{background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .inv>svg{flex:none;border-radius:4px}
@@ -296,18 +290,14 @@ button:disabled{opacity:.4;cursor:default}
 .stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 @media(max-width:480px){#modal[data-pane=inventory] .dlg{margin-inline:4px}.inv{padding-inline:3px;gap:7px}.stepper input{width:42px}}   /* phones: room for part names */
 @media(pointer:coarse){.stepper{height:42px}.stepper button{width:42px}.stepper input,#invsearch{font-size:16px}}   /* fingers need bigger buttons; 16px stops iOS zooming into the box */
-.hint{color:var(--mute);margin-bottom:6px;font-size:13px}
-#board{width:100%;max-height:72vh;display:block;margin:0 auto;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#view #board{position:absolute;inset:0;width:100%;height:100%;max-height:none;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #board.dragging{cursor:grabbing}
-#board{position:relative;z-index:1}#glboard{position:absolute;pointer-events:none}#glboard[hidden]{display:none}
+#board{z-index:1}#glboard{position:absolute;pointer-events:none}#glboard[hidden]{display:none}
 #board.dragging .tgt,#board.dragging .etgt{pointer-events:none}
-.stagebar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
-.stagebar .hint{margin:0;flex:1;min-width:240px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;border-radius:0;padding:6px 14px}
+.seg{flex:none;display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{display:flex;align-items:center;justify-content:center;width:36px;height:32px;border:0;border-radius:0;padding:0}.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
 [hidden]{display:none!important}
-.status{min-height:22px;margin-top:6px;font-size:13px;text-align:center}
 .status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
 .tgt{fill:transparent;cursor:pointer}
 .tgt.valid{fill:color-mix(in srgb,var(--ok) 16%,transparent);stroke:var(--ok);stroke-width:2}
@@ -328,8 +318,7 @@ tfoot td{font-weight:600}
 .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
 .pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .pill.wip{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
-#stage{position:relative}
-#selbar{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:6;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 6px;max-width:calc(100% - 24px);padding:5px 8px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:13px}
+#selbar{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--foot,70px);z-index:7;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 6px;width:max-content;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:13px}
 #selbar[hidden]{display:none}
 #selbar b{padding:0 4px;white-space:nowrap}
 #selbar button{padding:5px 9px;font-size:12.5px;white-space:nowrap}
@@ -338,14 +327,8 @@ tfoot td{font-weight:600}
 #selmode[aria-pressed=true]{background:var(--accent);color:#fff}
 #board.selecting .tgt{cursor:crosshair}
 .tgt.selpick{fill:color-mix(in srgb,var(--accent) 30%,transparent);stroke:var(--accent);stroke-width:2}
-#ovl{position:absolute;left:12px;top:var(--ov,52px);z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 156px);pointer-events:none}
-#ovl>*{pointer-events:auto}
-#fps{padding:2px 9px;border:1px solid var(--line);border-radius:8px;font:600 11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#fps{position:absolute;left:0;top:calc(100% + 6px);white-space:nowrap;padding:2px 9px;border:1px solid var(--line);border-radius:8px;font:600 11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #floorw{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;max-width:100%;padding:6px 11px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-#zoomctl{position:absolute;right:12px;top:var(--ov,52px);z-index:5;display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--panel) 78%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.08)}
-#zoomctl button{border:0;border-radius:0;background:transparent;min-width:38px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-#zoomctl button+button{border-left:1px solid var(--line)}
-#zoomctl button:disabled{opacity:.35;cursor:default}
 #hud text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
 #board.zoomed{cursor:grab}#board.zoomed.dragging{cursor:grabbing}
 #floorw b{font-size:12px;letter-spacing:.03em}
@@ -353,13 +336,10 @@ tfoot td{font-weight:600}
 #floorw .req.met i{color:var(--ok)}
 .nmc{display:inline-flex;align-items:center;gap:8px}.nmc svg{flex:none}
 #rules ol{margin:0;padding-left:18px}#rules li{margin-bottom:5px}
-#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast{position:fixed;left:50%;top:calc(var(--hh,29px) + 10px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #toast.on{opacity:1}
 
-.tb{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;touch-action:none}
-.tb.floating{position:fixed;z-index:20;width:max-content;box-shadow:0 6px 24px rgba(0,0,0,.22);max-width:calc(100vw - 12px)}
-.tb.docked{position:static;justify-content:center;margin:10px auto 0;width:max-content;max-width:100%;box-shadow:none;background:transparent;border-color:transparent}
-.tb.docked .grip{display:none}
+.tb{display:flex;justify-content:center;align-items:center;gap:2px;width:max-content;max-width:100%;padding:3px;border:0}
 .tbtn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:var(--ink)}
 .tbtn:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:transparent}
 .tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -367,10 +347,72 @@ tfoot td{font-weight:600}
 .tbtn.ok{background:#1f8a4c;color:#fff}.tbtn.ok:hover{background:#18703d}
 .tbtn.no{background:#c0392b;color:#fff}.tbtn.no:hover{background:#a52f22}
 .edit-only[hidden]{display:none}
-.tbtn.grip{cursor:grab;color:var(--mute);width:28px;touch-action:none}
-.tb.moving .grip{cursor:grabbing}
 .sep{width:1px;height:22px;background:var(--line);margin:0 3px}
-@media(max-width:420px){.tb{gap:1px;padding:3px;flex-wrap:nowrap}.tbtn{width:auto;flex:0 1 30px;min-width:22px;height:32px}.sep{margin:0 1px}}   /* phones: shrink the buttons so the row never wraps */
+
+/* ---- Workspace: everything fits the window and the page itself never scrolls. ----
+   Wide windows: parts list on the left, board on the right. Upright or narrow windows (phones, upright tablets): board on top, parts in a dock at the
+   bottom that is a sideways strip, or opens to the full list (.app.all). .app.noparts = the side list is hidden. DOCK in the script uses the same query. */
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.app{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#stage{position:relative;grid-area:1/2;min-width:0;min-height:0;padding:0;border:0;border-radius:0;overflow:hidden}
+#view{position:absolute;inset:0}   /* the map runs to every edge; its controls float over it */
+.stagebar{position:absolute;left:8px;right:8px;top:8px;z-index:5;display:flex;align-items:center;gap:8px;pointer-events:none}.stagebar>*{pointer-events:auto}
+#ovl{position:relative;margin-right:auto;min-width:0}
+#floorw{flex-wrap:nowrap;white-space:nowrap}
+.foot{position:absolute;left:8px;right:8px;bottom:6px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}.foot button{pointer-events:auto}
+.glass{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#dock{max-width:100%;pointer-events:auto}
+#toolbar #fsb{width:36px;min-width:0;height:36px;padding:0;border:0;border-radius:9px;background:transparent}#toolbar #fsb:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}#toolbar #fsb[aria-pressed=true]{color:var(--accent)}#toolbar #fsb span{display:none}#toolbar #fsb svg{width:20px;height:20px}#toolbar #fsb[aria-pressed=true] svg{width:24px;height:24px}body.fill .stagebar{padding-right:0!important}.seg{background:var(--panel)}
+.msg{display:grid;min-height:20px;padding:0 8px;border-radius:8px;background:color-mix(in srgb,var(--panel) 70%,transparent);font-size:13px;line-height:1.35;text-align:center;align-items:center}
+.msg>*{grid-area:1/1;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hint{color:var(--mute)}.said .hint,#stage:not(.said) .status{visibility:hidden}
+#board.tiny .lab{display:none}
+#palette-card{grid-area:1/1;min-height:0;display:flex;flex-direction:column;padding:10px 0 0;border-width:0 1px 0 0;border-radius:0}
+#palette-card h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phead{display:flex;gap:8px;padding:0 10px}.phead input{flex:1;min-width:0}
+.icb{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;height:36px;padding:0 8px;line-height:1}
+#pcats{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+#pcats button{padding:3px 9px;border-radius:99px;font-size:12.5px;white-space:nowrap}
+#pcats button[aria-current=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));font-weight:600}
+#palette{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 10px;display:flex;flex-direction:column;gap:4px}
+#palette>*{flex:none}
+.app.noparts{grid-template-columns:minmax(0,1fr)}.app.noparts #stage{grid-area:1/1}.app.noparts #palette-card{display:none}
+#popen{display:none;background:var(--panel)}.app.noparts #popen{display:inline-flex}
+.rmp{display:none}
+@media(pointer:coarse){.icb{height:42px;min-width:42px}#pcats button{padding:7px 11px}.phead input{font-size:16px}.seg button{height:34px}.tbtn,#toolbar #fsb{width:42px;height:40px}}
+@media(max-width:639px){#modal .dlg{margin-inline:6px}}
+@media(orientation:portrait),(max-width:699px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .app #stage{grid-area:1/1}
+  .foot{bottom:4px;gap:2px}.msg{min-height:35px}
+  .app #palette-card{grid-area:2/1;position:relative;z-index:12;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:6px 0 env(safe-area-inset-bottom);border-width:1px 0 0}
+  .phead{display:contents}#palette-card #search{display:none}#ptoggle{grid-area:1/2;margin:0 8px 0 6px}
+  #pcats{grid-area:1/1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border:0;padding:2px 0 2px 8px}
+  #palette{grid-area:2/1/3/3;flex-direction:row;gap:5px;overflow:auto hidden;padding:6px 8px 8px;scrollbar-width:none;touch-action:pan-x}
+  #palette .part{width:82px;height:86px;flex-direction:column;gap:3px;padding:4px 3px;text-align:center}
+  #palette .part svg{width:44px;height:44px}.part .nm{flex:none;width:100%;font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #palette .part .src{display:none}#palette .part .cnt{left:auto;right:3px;top:3px}
+  #palette .grp{width:1px;margin:4px 3px;overflow:hidden;background:var(--line);color:transparent}#palette .grp:first-child{display:none}
+  .app.all{padding-bottom:var(--dock,158px)}   /* the open list floats over the board, so the board keeps its size */
+  .app.all #palette-card{position:absolute;grid-area:auto;inset:auto 0 0;border-radius:14px 14px 0 0;height:min(calc(100% - 12px),max(72%,420px));grid-template-rows:auto auto minmax(0,1fr);box-shadow:0 -8px 40px rgba(0,0,0,.28)}
+  .app.all #palette-card #search{display:block;grid-area:1/1;margin-left:8px;width:auto}
+  .app.all #pcats{grid-area:2/1/3/3;padding:8px 8px 6px;border-bottom:1px solid var(--line)}
+  .app.all #palette{grid-area:3/1/4/3;align-self:stretch;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;overflow:hidden auto;touch-action:pan-y;padding-bottom:14px}
+  .app.all #palette .part{width:auto;height:96px}.app.all #palette .part svg{width:50px;height:50px}
+  .app.all #palette .grp{grid-column:1/-1;width:auto;overflow:visible;margin:8px 0 2px;background:none;color:var(--mute)}.app.all #palette .grp:first-child{display:block}
+  .app.all #palette p{grid-column:1/-1}
+}
+@media(max-width:480px){
+  #floorw{display:grid;gap:0;padding:3px 9px;font-size:11.5px;line-height:1.35;white-space:normal}#floorw b{display:none}#floorw .pill{padding:0;background:none;font-size:11.5px}
+  
+  .tb{width:auto;gap:0;padding:0}.tbtn,#toolbar #fsb{flex:0 1 42px;width:42px;min-width:0;height:40px}.sep{margin:0 1px}
+  .tb.editing #selmode,.tb.editing #clear,.tb.editing #resetview,.tb.editing .sep:not(.edit-only){display:none}   /* not needed while placing; leaves full-size buttons for the check and X */
+  .tb.editing{gap:4px}
+  #selbar{gap:4px;padding:4px 6px;font-size:12.5px}#selbar .rm{display:none}#selbar .rmp{display:inline;color:var(--mute)}#selbar button{padding:8px 6px}   /* over the hint line, so it hides less of the board */
+}
+@media(max-width:380px){#selbar b{display:none}}
+@media(max-height:480px) and (orientation:landscape){.app{grid-template-columns:250px minmax(0,1fr)}#pcats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-block:6px}.part .src{display:none}#palette-card{padding-top:6px}#floorw{display:grid;gap:0;padding:3px 9px;font-size:11.5px;line-height:1.35;white-space:normal}#floorw b{display:none}#floorw .pill{padding:0;background:none;font-size:11.5px}}
+@media(hover:none){.tbtn:not(.ok):not(.no):hover,.tbtn.danger:not(.ok):hover{background:transparent;color:var(--ink)}#selmode[aria-pressed=true]:hover{background:var(--accent);color:#fff}.part:not(.armed):hover{border-color:var(--line)}}   /* a finger leaves no hover behind */
 </style>
 <script>
 /*ENGINE*/
@@ -392,12 +434,11 @@ tfoot td{font-weight:600}
 //   commit() (engine results) or pushHist() (so undo works), then renderAll().
 (function(){
 'use strict';
-let tbReady=false;
 let edit=null;   // an edit session runs from picking a part until the green check / red X: {base, hist, n}
 // state = the layout; hist = undo snapshots (JSON strings); armed/armedRot = the part picked in the list and its topper
 // rotation; hover = target under the mouse; sel = selected cell {r,c}; owned = parts the user already has (print list);
 // mode = 'iso' or '2d'; docked = the toolbar is always docked under the board.
-let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, useGl=true, hiddenSets=[];   // hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
+let state=newState(1), hist=[], redo=[], armed=null, armedRot=0, hover=null, sel=null, sels=[], selMode=false, owned={}, mode='iso', docked=true, showLabels=true, showHeaders=true, showFps=false, useGl=true, hiddenSets=[], partsOpen=true;   // partsOpen = the side parts list is showing; hiddenSets = part sets switched off in Settings; the toolbar is always docked under the board; showLabels/showFps are the Settings toggles
 // L = the floor being shown. The engine accepts any floor; the UI only offers floor 1 for now.
 const L=0, DIMS=`${GRID} × ${GRID} risers = ${BOARD_IN}″ × ${BOARD_IN}″`;
 const $=id=>document.getElementById(id);
@@ -413,8 +454,8 @@ const noMatch=()=>`<p class="sub">${hiddenSets.length===PART_SETS.length?'All pa
 // All wrapped in try/catch because storage can be unavailable (private mode, sandboxed frames). Saved layouts are
 // passed through normalize(), so older saves from a smaller grid still load.
 let loadGone=[];   // parts a saved layout held that today's rules do not allow; load() takes them off and the page says so
-function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;useGl=d.set.gl!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
-function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,gl:useGl,hide:hiddenSets}}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('cfmb.v1')||'null');if(d&&d.state&&d.state.levels){state=normalize(d.state);loadGone=prune(state);{const i=ZOOMS.indexOf(d.zk);if(i>=0){zoomLv=i;zv.k=ZOOMS[i];zv.center=true;}} /* saves store the factor; older saves stored a list position and just open at 1x */owned=d.owned||{};mode=d.mode==='2d'?'2d':'iso';if(isFinite(d.yaw))yaw=+d.yaw;if(isFinite(d.pitch))pitch=Math.max(PITCH_MIN,Math.min(PITCH_MAX,+d.pitch));if(isFinite(d.flatYaw))flatYaw=+d.flatYaw;if(d.set){showFps=!!d.set.fps;showLabels=d.set.labels!==false;showHeaders=d.set.heads!==false;useGl=d.set.gl!==false;partsOpen=d.set.parts!==false;hiddenSets=Array.isArray(d.set.hide)?d.set.hide.filter(k=>PART_SETS.some(x=>x.src===k)):[];}}}catch(e){}}
+function save(){try{localStorage.setItem('cfmb.v1',JSON.stringify({state,owned,yaw,pitch,flatYaw,mode,zk:ZOOMS[zoomLv],set:{fps:showFps,labels:showLabels,heads:showHeaders,gl:useGl,hide:hiddenSets,parts:partsOpen}}));}catch(e){}}
 
 // ---------- part thumbnails: partThumb() lives in thumbs.js ----------
 const thumb=(p,size,view)=>partThumb(p,{view:view||'iso',size});
@@ -456,7 +497,7 @@ function targetsFor(p){
 function tryPlace(partId,t){return place(state,partId,Object.assign({rot:armedRot},t));}
 
 // ---------- rendering ----------
-// Parts list under the board: grouped by kind, filtered by the search box. Corner and 3in walls get their own group.
+// Parts list: grouped by kind, filtered by the search box. Corner and 3in walls get their own group.
 // Parts are filed by a word in their name: Riser, Topper, Wall, Stairs or Booster Ring. A name with none of those words goes to Other.
 // Checked in this order, so "Stair Wall" (no "Stairs") is a wall and "Corner Booster Ring" a booster ring.
 const PART_GROUPS=[['Risers',/riser/i],['Toppers',/topper/i],['Walls',/wall/i],['Stairs',/stairs/i],['Booster Rings',/booster ring/i]];
@@ -464,17 +505,51 @@ const GROUP_LABELS=PART_GROUPS.map(g=>g[0]).concat('Other');
 const partGroup=p=>{const g=PART_GROUPS.find(([,re])=>re.test(p.name));return g?g[0]:'Other';};
 // Search text: part names use the inch mark (6″), so 6", 6in, 6 in and 6 inch all find them.
 const searchKey=s=>s.trim().toLowerCase().replace(/(\d)\s*(?:inch\b|in\b|i$|''|["”“″])/g,'$1″');
+// The buttons are only rebuilt when the search or the part sets change. Picking or placing a part just updates the marks, so the list keeps its place.
+let palKey=null;
 function renderPalette(){
-  const q=searchKey($('search').value);
-  const parts=Object.values(CATALOG).filter(p=>p.kind!=='accessory'&&inShownSet(p)&&(!q||searchKey(p.name).includes(q)));
-  let h='';
-  GROUP_LABELS.forEach(label=>{
-    const items=parts.filter(p=>partGroup(p)===label);if(!items.length)return;
-    h+=`<div class="grp">${label}</div>`;
-    items.forEach(p=>{h+=`<button class="part${armed===p.id?' armed':''}" data-part="${p.id}">${thumb(p,38)}<span class="nm">${p.name}</span><span class="src">${p.src.join(' · ')}</span></button>`;});
-  });
-  $('palette').innerHTML=h||noMatch();
+  const q=searchKey($('search').value),key=q+'|'+hiddenSets.join();
+  if(key!==palKey){palKey=key;
+    const parts=Object.values(CATALOG).filter(p=>p.kind!=='accessory'&&inShownSet(p)&&(!q||searchKey(p.name).includes(q)));
+    let h='',cats='';
+    GROUP_LABELS.forEach(label=>{
+      const items=parts.filter(p=>partGroup(p)===label);if(!items.length)return;
+      h+=`<div class="grp">${label}</div>`;cats+=`<button data-cat="${label}">${label}</button>`;
+      items.forEach(p=>{h+=`<button class="part" data-part="${p.id}" title="${p.name}">${thumb(p,38)}<span class="nm">${p.name}</span><span class="src">${p.src.join(' · ')}</span><span class="cnt"></span></button>`;});
+    });
+    $('palette').innerHTML=h||noMatch();$('pcats').innerHTML=cats;$('palette').scrollTo(0,0);markCat();
+  }
+  const on=bom(state);
+  document.querySelectorAll('#palette .part').forEach(b=>{const id=b.dataset.part,n=on[id]||0,c=b.querySelector('.cnt');
+    b.classList.toggle('armed',armed===id);b.setAttribute('aria-pressed',String(armed===id));
+    if(c.textContent!==(n?String(n):'')){c.textContent=n||'';c.title=n?n+' on the board':'';}});
 }
+// The parts panel. DOCK = it sits under the board (upright or narrow window) as a strip; dockAll = the dock is open to the full list.
+const DOCK=matchMedia('(orientation:portrait),(max-width:699px)');let dockAll=false;
+const icon=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const strip=()=>DOCK.matches&&!dockAll;
+function renderPanel(){
+  const app=document.querySelector('.app'),d=DOCK.matches,b=$('ptoggle');if(!d)dockAll=false;
+  if(d&&dockAll&&!app.classList.contains('all'))app.style.setProperty('--dock',app.getBoundingClientRect().bottom-$('stage').getBoundingClientRect().bottom+'px');   // the room the strip took
+  app.classList.toggle('all',d&&dockAll);app.classList.toggle('noparts',!d&&!partsOpen);
+  b.innerHTML=d?icon(dockAll?'M6 9l6 6 6-6':'M6 15l6-6 6 6')+(dockAll?'Close':'All'):icon('M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3');
+  const n=d?(dockAll?'Close the full parts list':'Search and show all parts'):'Hide the parts list (P)';b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-expanded',String(d?dockAll:true));
+  markCat();
+}
+function showParts(v){   // open or close the panel: the full list in the dock, the whole panel beside the board
+  if(DOCK.matches){dockAll=v;if(!v&&$('search').value){$('search').value='';renderPalette();}}else{partsOpen=v;save();}
+  renderPanel();
+  if(strip()){const a=document.querySelector('.part.armed'),p=$('palette');p.scrollTo(a?a.offsetLeft-(p.clientWidth-a.offsetWidth)/2:0,0);}
+}
+// Group buttons: jump to a group, and mark the one in view.
+const grpEls=()=>[...document.querySelectorAll('#palette .grp')];
+// The strip hides the first group's divider, so a group is found by its first part there.
+const grpPos=g=>strip()?g.nextElementSibling.offsetLeft-8:g.offsetTop;
+function markCat(){const p=$('palette'),at=strip()?p.scrollLeft:p.scrollTop,end=strip()?p.scrollLeft+p.clientWidth>=p.scrollWidth-2:p.scrollTop+p.clientHeight>=p.scrollHeight-2,gs=grpEls();
+  let cur=0;gs.forEach((g,i)=>{if(grpPos(g)<=at+24)cur=i;});if(end&&at>0&&jump!=null&&jump<gs.length)cur=jump;
+  [...$('pcats').children].forEach((b,i)=>{const on=i===cur;if((b.getAttribute('aria-current')==='true')===on)return;b.setAttribute('aria-current',String(on));
+    if(on){const c=$('pcats');if(c.scrollWidth>c.clientWidth)c.scrollTo(b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2,0);}});}
+let jump=null;   // the group last jumped to: near the end of the list it can't reach the top, but its button should still light up
 // ---------- view state (degrees) ----------
 // yaw/pitch drive the isometric camera, flatYaw spins the 2D board. All three are remembered.
 const ISO_YAW=45, ISO_PITCH=35.264, PITCH_MIN=20, PITCH_MAX=55, D2R=Math.PI/180;
@@ -540,8 +615,8 @@ function renderFlat(){
       else if(cp.round)s+=`<g transform="translate(${x+2} ${y+2}) scale(${(CELL-4)/100})">${glyphCached(cp,cell.cap.rot)}</g>`;   // round topper fills the whole rounded footprint
       else s+=`<g transform="translate(${x+10*S} ${y+10*S}) scale(${(CELL-20*S)/100})">${glyphCached(cp,cell.cap.rot)}</g>`;
     }
-    if(!showLabels){}else if(!cell.riser)s+=`<text x="${lx}" y="${ly+4}" ${up(lx,ly+4)} text-anchor="middle" font-size="${GRID>5?11:12}" fill="var(--mute)">${GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
-    else s+=`<text x="${x+16*Math.max(S,.7)}" y="${y+CELL-7}" ${up(x+16*Math.max(S,.7),y+CELL-7)} text-anchor="middle" font-size="${GRID>5?9:11}" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.5" paint-order="stroke" pointer-events="none">${cellName(r,c)}</text>`;
+    if(!showLabels){}else if(!cell.riser)s+=`<text class="lab" x="${lx}" y="${ly+4}" ${up(lx,ly+4)} text-anchor="middle" font-size="${GRID>5?11:12}" fill="var(--mute)">${GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
+    else s+=`<text class="lab" x="${x+16*Math.max(S,.7)}" y="${y+CELL-7}" ${up(x+16*Math.max(S,.7),y+CELL-7)} text-anchor="middle" font-size="${GRID>5?9:11}" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.5" paint-order="stroke" pointer-events="none">${cellName(r,c)}</text>`;
   }
   Object.keys(lv.walls).forEach(k=>{const [r,c,side]=k.split(','),p=CATALOG[lv.walls[k]];
     if(p.round){const rr=ROUND_CORNER.indexOf(side);s+=`<polygon points="${bandPoly(M+c*CELL,M+r*CELL,M+(+c+1)*CELL,M+(+r+1)*CELL,rr,ROUND_R*CELL,WT,10,(1-ROUND_R)*CELL-PD).map(q=>f1(q[0])+','+f1(q[1])).join(' ')}" fill="${COL.wall}" stroke="rgba(0,0,0,.4)" stroke-linejoin="round"/>`;return;}
@@ -568,19 +643,15 @@ function renderFlat(){
     else s+=`<rect class="tgt" x="${M+c*CELL}" y="${M+r*CELL}" width="${CELL}" height="${CELL}" data-r="${r}" data-c="${c}"/>`;
   }
   s+='</g>';
-  // compass + caption stay put
-  const nx=Math.sin(A*D2R)*34,ny=-Math.cos(A*D2R)*34,cx0=64,cy0=V-70;
-  s+='<g id="hud">';
-  s+=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nx)}" y2="${f1(cy0+ny)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nx*1.4)}" y="${f1(cy0+ny*1.4+4)}" text-anchor="middle">N</text></g>`;
-  s+=`<text x="${C}" y="${V-10}" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · each riser 6″</text>`;
-  s+='</g>';
+  s+=hudSVG(Math.sin(A*D2R),-Math.cos(A*D2R));   // the compass stays put
   baseVB=[V,V];
   $('board').innerHTML=s;applyVB();
 }
 
 // ---------- isometric renderer, free camera ----------
 // World: x = column, y = row, 1 unit = one 6in riser. Camera = yaw about the board centre + pitch (tilt). Orthographic.
-const U=324/GRID, OX=320, OY=298, KS=1.2247449; // KS makes yaw 45 / pitch 35.264 the classic isometric look
+let OY=290;   // the board's centre in the drawing, set by setCam()
+const U=324/GRID, OX=320, KS=1.2247449; // KS makes yaw 45 / pitch 35.264 the classic isometric look
 const H_RISER=0.42, H_BOARD=0.14, H_BOOST=0.07, T_TOP=0.04, H_WALL=0.62, T_WALL=0.12, H_EDGE=0.18, T_EDGE=0.07;   // Board Edging is a low, thin strip
 // The tile or wall target under the pointer: {r, c, side}, or null. The SVG board asks its shapes; the WebGL board works it out.
 const readHit=el=>{const t=el&&el.closest&&el.closest('[data-r]');return t?{r:+t.dataset.r,c:+t.dataset.c,side:t.dataset.side}:null;};
@@ -591,6 +662,7 @@ function setCam(){
   const ps=yaw*D2R,ph=pitch*D2R;
   cam={cs:Math.cos(ps),sn:Math.sin(ps),sp:Math.sin(ph),cp:Math.cos(ph)};
   cam.dwx=cam.sn;cam.dwy=cam.cs; // horizontal direction from the board towards the viewer, in world axes
+  OY=290*cam.sp+40;   // half the height the board needs at this tilt (with its letters and walls), so a flat view fills a wide window
 }
 // World point (x = column, y = row, z = up, in riser units) to a screen point. Orthographic: rotate by yaw about the
 // board centre, squash vertically by sin(pitch), lift by z.
@@ -735,16 +807,14 @@ function boardBoxes(){
   boxes.forEach((b,i)=>{b.id=i;});return boxes;
 }
 // Compass and caption, the only part of the isometric board that is SVG in both versions
-function hudSVG(){
-  const nvx=cam.sn*KS*34,nvy=-cam.cs*cam.sp*KS*34,cx0=64,cy0=532; // where world-north points on screen
-  const comp=`<g pointer-events="none" font-size="11" fill="var(--mute)"><circle cx="${cx0}" cy="${cy0}" r="3" fill="var(--mute)"/><line x1="${cx0}" y1="${cy0}" x2="${f1(cx0+nvx)}" y2="${f1(cy0+nvy)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(cx0+nvx*1.4)}" y="${f1(cy0+nvy*1.4+4)}" text-anchor="middle">N</text></g>`;
-  return `<g id="hud">${comp}<text x="320" y="572" text-anchor="middle" font-size="12" fill="var(--mute)" pointer-events="none">${DIMS} · drag to rotate</text></g>`;
-}
+// The compass. Drawn around 0,0 in screen pixels; applyVB() puts it in the bottom left corner. (x, y) = where north points on screen.
+const hudSVG=(x,y)=>`<g id="hud"><g pointer-events="none" font-size="11" fill="var(--mute)"><circle r="3" fill="var(--mute)"/><line x2="${f1(x*24)}" y2="${f1(y*24)}" stroke="var(--mute)" stroke-width="2"/><text x="${f1(x*34)}" y="${f1(y*34+4)}" text-anchor="middle">N</text></g></g>`;
+const isoHud=()=>hudSVG(cam.sn,-cam.cs*cam.sp);
 // Draw the isometric board: with the graphics card when it can be used (glboard.js), otherwise as SVG. The SVG version sorts the boxes back to
 // front, draws them, then adds the cell labels and the click-target polygons on top.
 function renderIso(){
   setCam();
-  if(GLB.render()){baseVB=[640,580];$('board').innerHTML=hudSVG();applyVB();return;}
+  if(GLB.render()){baseVB=[640,2*OY];$('board').innerHTML=isoHud();applyVB();return;}
   const lv=state.levels[L],boxes=boardBoxes(),armedWall=armed&&CATALOG[armed].kind==='wall';lastBoxes=boxes;
   // ground grid: every cell outlined on the table (risers and walls are drawn over it), blank cells tinted so an empty board still reads as a grid
   let grid='';for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const e=!lv.cells[r][c].riser;
@@ -757,21 +827,19 @@ function renderIso(){
     const cell=lv.cells[r][c],z=cellTopZ(cell),P=proj;
     const dia=[P(c,r,z),P(c+1,r,z),P(c+1,r+1,z),P(c,r+1,z)];
     const lp=P(cam.dwx>0?c+.72:c+.28,cam.dwy>0?r+.72:r+.28,z);
-    if(showLabels)lab+=`<text x="${f1(lp[0])}" y="${f1(lp[1]+3)}" text-anchor="middle" font-size="${GRID>5?9:11}" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="${GRID>5?2.5:3}" paint-order="stroke" pointer-events="none">${cell.riser||GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
+    if(showLabels)lab+=`<text x="${f1(lp[0])}" y="${f1(lp[1]+3)}" text-anchor="middle" font-size="${GRID>5?9:11}" ${cell.riser?`fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="${GRID>5?2.5:3}" paint-order="stroke"`:'fill="var(--mute)"'} pointer-events="none">${cell.riser||GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
     if(isSel(r,c))tg+=`<polygon points="${pts(dia)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" pointer-events="none"/>`;
     if(armed&&!armedWall){const res=valid({L,r,c});tg+=`<polygon class="tgt ${res.ok?'valid':'invalid'}" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;}
     else if(!armed)tg+=`<polygon class="tgt" points="${pts(dia)}" data-r="${r}" data-c="${c}"/>`;
   }
-  baseVB=[640,580];
-  $('board').innerHTML=s+lab+tg+hudSVG();applyVB();
+  baseVB=[640,2*OY];
+  $('board').innerHTML=s+'<g class="lab">'+lab+'</g>'+tg+isoHud();applyVB();
 }
 /*GLBOARD*/
 // Redraw the board in the current mode and re-apply zoom. Called after any change to the layout, camera or selection.
 function renderBoard(){
   curKey=JSON.stringify(state);
   const iso=mode==='iso';
-  $('board').style.maxWidth=iso?'900px':'760px';
-  $('board').style.touchAction=areaPart()?'none':'pan-y';   // lets a finger sweep cells instead of scrolling the page
   $('board').setAttribute('aria-label',iso?`Isometric view of the ${GRID} by ${GRID} riser board. Drag to rotate.`:`Top-down view of the ${GRID} by ${GRID} riser board. Drag to rotate.`);
   if(iso)renderIso();else{GLB.hide();renderFlat();}
   $('m2d').setAttribute('aria-pressed',String(!iso));$('miso').setAttribute('aria-pressed',String(iso));
@@ -814,22 +882,27 @@ let zoomLv=ZDEF,baseVB=[640,580],zv={k:1,x:0,y:0},zanim=0;
 // Keep the visible window inside the board.
 const clampV=(v,k)=>{const W=baseVB[0],H=baseVB[1];if(k<=1){v.x=(W-W/k)/2;v.y=(H-H/k)/2;return v;}   // zoomed out (or standard): always centred, nothing to pan
   v.x=Math.max(0,Math.min(W-W/k,v.x));v.y=Math.max(0,Math.min(H-H/k,v.y));return v;};
-// Apply zoom and pan by changing only the SVG viewBox (cheap, no re-render). The compass and caption (#hud) are
-// counter-scaled so they stay the same size and place on screen.
+// The map fills the whole board area and its controls float over it, so the drawing is fitted to the part they leave free.
+// room = the area's size in pixels; free = how much of it the controls cover at the top and bottom; unit() = pixels per drawing unit at 1x.
+let room=[0,0],free=[0,0];const unit=()=>Math.max(.05,Math.min((room[0]-12)/baseVB[0],(room[1]-free[0]-free[1])/baseVB[1]));
+// Apply zoom and pan by changing only the SVG viewBox (cheap, no re-render). The compass (#hud) is counter-scaled, so it
+// stays the same size in the bottom left corner of the board area.
 function applyVB(){
   const W=baseVB[0],H=baseVB[1];if(zv.center){zv.x=(W-W/zv.k)/2;zv.y=(H-H/zv.k)/2;zv.center=false;}clampV(zv,zv.k);
-  $('board').setAttribute('viewBox',`${f1(zv.x)} ${f1(zv.y)} ${f1(W/zv.k)} ${f1(H/zv.k)}`);
-  const h=document.getElementById('hud');if(h)h.setAttribute('transform',`translate(${f1(zv.x)} ${f1(zv.y)}) scale(${1/zv.k})`);   // compass and caption stay put on screen
-  $('zin').disabled=zoomLv>=ZOOMS.length-1;$('zout').disabled=zoomLv<=0;$('zlvl').textContent=ZOOMS[zoomLv]+'×';
-  $('zlvl').title=zoomLv!==ZDEF?'Reset zoom to 1×':'Zoom level';$('board').classList.toggle('zoomed',zoomLv>ZDEF);
+  const s=unit()*zv.k,w=(room[0]||W)/s,h=(room[1]||H)/s;   // s = pixels per unit now; w x h = what the whole area shows, in drawing units
+  const x=zv.x+(W/zv.k-w)/2,y=zv.y+H/zv.k/2-(free[0]+(room[1]-free[0]-free[1])/2)/s;
+  $('board').setAttribute('viewBox',`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  const hud=document.getElementById('hud');if(hud)hud.setAttribute('transform',`translate(${(x+(DOCK.matches?22:36)/s).toFixed(2)} ${(y+(room[1]-free[1]-(DOCK.matches?4:26))/s).toFixed(2)}) scale(${(1/s).toFixed(4)})`);
+  $('board').classList.toggle('tiny',s*(mode==='iso'?9:11)<6);   // cell names too small to read are left out until you zoom in
+  $('board').classList.toggle('zoomed',zoomLv>ZDEF);
   GLB.draw();
 }
 // go to zoom level i, keeping the point under (cx,cy) in client px fixed (default: centre of the view)
 function setZoom(i,cx,cy,instant){
   i=Math.max(0,Math.min(ZOOMS.length-1,i));if(i===zoomLv&&cx==null&&!instant)return;
-  const r=$('board').getBoundingClientRect(),W=baseVB[0],H=baseVB[1],k0=zv.k,k1=ZOOMS[i];
-  const fx=cx==null?.5:(cx-r.left)/r.width,fy=cy==null?.5:(cy-r.top)/r.height;
-  const sx=zv.x+fx*W/k0,sy=zv.y+fy*H/k0,T=clampV({x:sx-fx*W/k1,y:sy-fy*H/k1},k1),S={k:k0,x:zv.x,y:zv.y};
+  const W=baseVB[0],H=baseVB[1],k0=zv.k,k1=ZOOMS[i],m=$('board').getScreenCTM(),mid=cx==null||!m;
+  const px=mid?zv.x+W/k0/2:(cx-m.e)/m.a,py=mid?zv.y+H/k0/2:(cy-m.f)/m.d;   // the point to keep in place, in the drawing
+  const T=clampV({x:px-(px-zv.x)*k0/k1,y:py-(py-zv.y)*k0/k1},k1),S={k:k0,x:zv.x,y:zv.y};
   zoomLv=i;cancelAnimationFrame(zanim);
   const fin=()=>{zv={k:k1,x:T.x,y:T.y};applyVB();save();};
   if(reduceMotion()||instant){fin();return;}
@@ -837,12 +910,9 @@ function setZoom(i,cx,cy,instant){
     zv={k:S.k+(k1-S.k)*e,x:S.x+(T.x-S.x)*e,y:S.y+(T.y-S.y)*e};applyVB();if(q<1)zanim=requestAnimationFrame(step);else fin();})(t0);
 }
 // Pan by a distance in screen pixels. Does nothing at 1x.
-function panBy(dx,dy){const r=$('board').getBoundingClientRect();if(zoomLv<=ZDEF)return;
-  zv.x-=dx/r.width*baseVB[0]/zv.k;zv.y-=dy/r.height*baseVB[1]/zv.k;applyVB();}
-$('zin').addEventListener('click',()=>setZoom(zoomLv+1));
-$('zout').addEventListener('click',()=>setZoom(zoomLv-1));
-$('zlvl').addEventListener('click',()=>setZoom(ZDEF));
-$('board').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();   // trackpad pinch and Ctrl/Cmd + wheel zoom at the pointer
+function panBy(dx,dy){if(zoomLv<=ZDEF)return;const s=unit()*zv.k;zv.x-=dx/s;zv.y-=dy/s;applyVB();}
+// There are no zoom buttons on screen: the mouse wheel, a pinch and the keys + - 0 do it.
+$('board').addEventListener('wheel',e=>{e.preventDefault();if(!e.deltaY)return;   // the wheel or a trackpad pinch zooms at the pointer (the page itself never scrolls)
   const now=performance.now();if(now-(setZoom.t||0)<140)return;setZoom.t=now;setZoom(zoomLv+(e.deltaY<0?1:-1),e.clientX,e.clientY);},{passive:false});
 // Back to the default angle and 1x zoom, taking the shortest way round so the board does not spin a full turn.
 function resetView(){
@@ -1012,15 +1082,25 @@ function csv(){
 // Save a snapshot for undo (at most 60). Also counts the changes made in the current edit session.
 function pushHist(){redo=[];hist.push(JSON.stringify(state));if(hist.length>60)hist.shift();if(edit)edit.n++;}
 // Redraw every part of the UI from the current state.
-function renderAll(){document.querySelectorAll('.edit-only').forEach(el=>{el.hidden=!armed;});if(tbReady)placeTb();   // the toolbar grows/shrinks with the edit buttons: keep it inside the window
+function renderAll(){document.querySelectorAll('.edit-only').forEach(el=>{el.hidden=!armed;});
   renderPalette();renderBoard();renderFloor();renderSelbar();$('selmode').setAttribute('aria-pressed',selMode);$('board').classList.toggle('selecting',selMode&&!armed);renderBom();$('undo').disabled=!hist.length;
   $('rotate').disabled=!(armed&&isRotatable(CATALOG[armed]))&&!(!armed&&sels.some(q=>canTurn(state.levels[L].cells[q.r][q.c])));
-  $('hint').textContent=armed?('Placing: '+CATALOG[armed].name+(isRotatable(CATALOG[armed])?' · rotation '+armedRot*90+'°':'')+'. Green = allowed, red = blocked (hover to see why).'+(CATALOG[armed].inner?' It goes in an empty cell, in the angle between two risers.':sidesFor(CATALOG[armed]).includes(JOINTS[0])?' The long targets join two risers; the short ones keep it on one.':'')+(areaPart()?' Drag across cells to fill a block; filled cells are skipped.':'')+' Green check saves, red X cancels.'):'Pick a part below, then click a green target. Drag the board to rotate it. Zoom with + / − (Shift-drag pans when zoomed).';
+  $('toolbar').classList.toggle('editing',!!armed);$('hint').textContent=hintText();
+}
+
+// The line under the board when there is nothing newer to say.
+const TOUCH=matchMedia('(pointer:coarse)');
+function hintText(){
+  const p=armed&&CATALOG[armed],press=TOUCH.matches?'Tap':'Click';
+  if(!p)return boardEmpty()?'Pick a part '+(DOCK.matches?'below':partsOpen?'on the left':'from Parts')+', then '+press.toLowerCase()+' a green tile.':selMode?'Drag across tiles to select a block, or '+press.toLowerCase()+' them one by one.':press+' a tile to edit it. Drag to turn, '+(TOUCH.matches?'pinch':'scroll')+' to zoom.';
+  return 'Placing '+p.name+(isRotatable(p)?' · '+armedRot*90+'°':'')+'. '+(p.inner?press+' a green corner in the empty cell between two risers.'
+    :p.kind!=='wall'?press+' a green tile, or drag to fill a block.'
+    :sidesFor(p).includes(JOINTS[0])?press+' a green edge. Long ones join two risers.':press+' a green '+(p.corner?'corner.':'edge.'));
 }
 
 // ---------- actions ----------
 // Short message at the bottom of the screen.
-let toastT;function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||3800);}
+let toastT;function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||Math.min(4500,1600+45*m.length));}
 // Apply an engine result: push undo, replace the state, save, and report anything the cascade also removed.
 function commit(res,label){
   pushHist();
@@ -1028,7 +1108,7 @@ function commit(res,label){
   if(res.removed&&res.removed.length)toast((label||'Done')+'. Also removed (lost its support): '+res.removed.join('; '));
 }
 // The line under the board (hover feedback). cls is 'ok' or 'bad'.
-function setStatus(m,cls){const s=$('status');s.textContent=m||'\u00a0';s.className='status '+(cls||'');}
+function setStatus(m,cls){const s=$('status');s.textContent=m||'\u00a0';s.className='status '+(cls||'');$('stage').classList.toggle('said',!!m);}
 // Place the armed part at target t (a click on the board).
 function doPlace(t){
   const res=tryPlace(armed,t);
@@ -1065,8 +1145,9 @@ function renderSelbar(){
   const el=$('selbar');if(!sels.length||armed){el.hidden=true;el.innerHTML='';return;}
   const t=selStats(),b=(act,txt,n,cls)=>`<button data-bulk="${act}" class="${cls||''}" ${n?'':'disabled'}>${txt}${n!=null?' ('+n+')':''}</button>`;
   el.hidden=false;
-  el.innerHTML=`<b>${t.n} tile${t.n===1?'':'s'} selected</b>`+b('caps','Remove topper / booster',t.caps)+b('walls','Remove walls',t.walls)+b('risers','Remove riser',t.risers,'danger')+b('rot','Rotate',t.turn)+`<button data-bulk="clear" aria-label="Clear selection" title="Clear selection (Esc)">✕</button>`;
+  el.innerHTML=`<b>${t.n} tile${t.n===1?'':'s'}<span class="rm"> selected</span></b>`+'<span class="rmp">Remove</span>'+b('caps',RM+'top<span class="rm">per / booster</span>',t.caps)+b('walls',RM+'walls',t.walls)+b('risers',RM+'riser',t.risers,'danger')+b('rot','Rotate',t.turn).replace(/ \(\d+\)/,'<span class="rm">$&</span>')+`<button data-bulk="clear" aria-label="Clear selection" title="Clear selection (Esc)">✕</button>`;
 }
+const RM='<span class="rm">Remove </span>';   // phones show the word once, in front of the buttons
 function bulkAct(a){if(a==='clear'){setSel([]);renderAll();return;}if(a==='rot'){bulkRotate();return;}bulkRemove(a);}
 // Remove one item, and whatever depended on it, as one undoable step.
 function removeLoc(loc,label){const res=remove(state,loc);commit(res,label);renderAll();}
@@ -1088,7 +1169,6 @@ function openModal(name,opener){
   if(name!=='keys')$('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
   $('settingsbtn').setAttribute('aria-expanded',String(name==='settings'));
   if(drag){drag=null;}
-  const st=$('stage').getBoundingClientRect();if(st.top<0||st.top>innerHeight*.5){try{$('stage').scrollIntoView({block:'start'});}catch(e){}}
   $('modal').querySelector('.dlg').focus();
 }
 function closeModal(){if($('modal').hidden)return;$('modal').hidden=true;$('settingsbtn').setAttribute('aria-expanded','false');
@@ -1159,10 +1239,10 @@ const SHORTCUTS={
   place:[['Rotate the part, if it can turn','R'],['Stop placing','Esc'],['Fill a block with a riser, topper or booster','Drag across cells']],
   select:[['Select tiles on or off','S'],['Add a tile to the selection','Shift or '+HOLD+' and click'],['Select a block of tiles',HOLD+' and drag'],
     ['Rotate the topper or round riser','R'],['Remove the topper or booster','Delete or Backspace'],['Clear the selection','Esc']],
-  view:[['Rotate left','Q'],['Rotate right','E'],['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],['Zoom at the pointer',HOLD+' and mouse wheel'],
+  view:[['Rotate left','Q'],['Rotate right','E'],['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],['Zoom at the pointer','Mouse wheel'],
     ['Turn the board','Drag it'],['Move the board when zoomed in','Shift and drag'],['Reset the view','Double-click beside the grid'],
     ['Full screen on or off','F'],['Leave full screen','Esc']],
-  any:[['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],['Close a window or menu','Esc'],['Move through the menus','Arrow keys, Home, End, Enter']]};
+  any:[['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],['Show or hide the parts list','P'],['Search the parts','/'],['Close a window or menu','Esc'],['Move through the menus','Arrow keys, Home, End, Enter']]};
 // Pictures: a small 3 x 3 board, seen at an angle, and a hand (one finger) or dots (two fingers). The a-* classes are the animations.
 const HAND='<path class="hd" transform="scale(1.35) translate(-11.5 -6.4)" d="M18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>';
 const gCell=(i,j,c)=>`<rect class="${c}" x="${17*i-25.5}" y="${17*j-25.5}" width="17" height="17"/>`;
@@ -1181,7 +1261,7 @@ const GESTURES={
     ['Select a block','Turn on Select tiles, the dashed square in the toolbar, then drag. A tap adds or removes one tile.',gBoard(gRow('sl'))+'<rect x="7" y="7" width="13" height="13" rx="2" class="ar" stroke-dasharray="3 3"/>'+gDrag(71,43.8,'a-sweep')]],
   view:[
     ['Turn the board','Drag sideways with one finger. If the drag would fill or select tiles, start beside the grid.',gBoard(gCell(2,2,'pt'),'a-turn',56,30)+'<path class="ar" d="M30 60q26 9 50 0m-6-3 6 3-4 6"/>'+gDrag(78,53,'a-side')],
-    ['Tilt the board','Isometric view only. Start sideways, then move down to look from higher up, or up to look from lower.',at(50,38,'<g class="a-tilt">'+gBoard('','',0,0)+'</g>')+'<path class="ar" d="M84 18h12v26m-4-5 4 5 4-5"/>'+gDrag(86,46,'a-down')],
+    ['Tilt the board','Isometric view only. Drag down to look from higher up, or up to look from lower.',at(50,38,'<g class="a-tilt">'+gBoard('','',0,0)+'</g>')+'<path class="ar" d="M96 18v26m-4-5 4 5 4-5"/>'+gDrag(86,46,'a-down')],
     ['Zoom','Pinch two fingers apart or together.',gBoard('','a-grow',56,40)+'<path class="ar" d="m24 26-6-4m0 5v-5h5M88 54l6 4m0-5v5h-5"/>'+gDot(32,28,'a-out1')+gDot(80,52,'a-out2')],
     ['Move the board','When zoomed in, drag with two fingers.',`<g class="a-pan">${gBoard('','',58,42)}</g><path class="ar" d="m40 14 28-8m-6-2 6 2-4 5"/>`+gDot(54,36,'a-pan')+gDot(72,42,'a-pan')],
     ['Reset the view','Double-tap beside the grid.',gBoard('','a-back',50,32)+gTap(92,52,true)]]};
@@ -1265,10 +1345,19 @@ addEventListener('keydown',e=>{if($('ask').hidden)return;
   else if(!(e.ctrlKey||e.metaKey)){e.stopImmediatePropagation();}
 },true);
 // ---------- events ----------
-// Picking a part: start an edit session (if none), arm the part and scroll the board into view. Picking the armed part again = green check.
+// Picking a part: start an edit session (if none), arm the part and close the full list over the board. Picking the armed part again = green check.
 $('palette').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(!b)return;if(armed===b.dataset.part){editOk(true);return;}
   if(!armed)beginEdit();armed=b.dataset.part;armedRot=0;hover=null;setStatus('');renderAll();
-  if(armed){const r=$('stage').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight){try{$('stage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}}});
+  if(dockAll)showParts(false);});
+$('ptoggle').addEventListener('click',()=>showParts(DOCK.matches?!dockAll:false));
+$('popen').addEventListener('click',()=>{showParts(true);$('ptoggle').focus();});
+$('pcats').addEventListener('click',e=>{const i=[...$('pcats').children].indexOf(e.target.closest('button'));if(i<0)return;jump=i;
+  const at=grpPos(grpEls()[i]);$('palette').scrollTo(strip()?at:0,strip()||!i?0:at-4);});
+$('palette').addEventListener('scroll',markCat,{passive:true});
+$('palette').addEventListener('pointerdown',()=>{jump=null;});
+$('palette').addEventListener('wheel',e=>{jump=null;if(strip()&&!e.deltaX&&!e.ctrlKey){$('palette').scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});   // an ordinary mouse wheel moves the strip sideways
+$('stage').addEventListener('pointerdown',()=>{if(dockAll)showParts(false);});   // touching the board puts the full list away
+DOCK.addEventListener('change',()=>{renderPanel();$('hint').textContent=hintText();});
 $('search').addEventListener('input',renderPalette);
 // Click on the board: place the armed part on the clicked target, or select the cell when nothing is armed.
 $('board').addEventListener('click',e=>{
@@ -1317,6 +1406,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&armed)editNo();
   else if(e.key==='Escape'&&sels.length){setSel([]);renderAll();}
   if(e.key==='r'||e.key==='R')rotateSelected();
+  if(e.key==='Escape'&&dockAll)showParts(false);
+  if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey){showParts(DOCK.matches?!dockAll:!partsOpen);$('hint').textContent=hintText();}
+  if(e.key==='/'){e.preventDefault();showParts(true);$('search').focus();$('search').select();}
   if(e.key==='+'||e.key==='=')setZoom(zoomLv+1);
   if(e.key==='-'||e.key==='_')setZoom(zoomLv-1);
   if(e.key==='0')setZoom(ZDEF);
@@ -1342,19 +1434,18 @@ $('loadjson').addEventListener('click',()=>{
 });
 
 
-// ---------- floating toolbar: drag by the handle, pin under the board, position remembered ----------
-const TB=$('toolbar');
-// Keep the floating toolbar fully on screen.
-// The toolbar is always docked under the board.
-function placeTb(){tbReady=true;TB.classList.add('docked');TB.classList.remove('floating');}
-
-$("dims").textContent="Floor 1 · "+DIMS;load();renderAll();placeTb();
+$("dims").textContent="Floor 1 · "+DIMS;load();renderPanel();renderAll();
 if(loadGone.length){save();toast('Removed from your saved layout, because the rules changed: '+loadGone.join('; '),12000);}
 // self-check hook used by tests
-/* The floor widget and zoom control float over the board just below the hint + 2D/Isometric row. That row grows when the hint wraps (phones), so measure it. */
-(function(){const st=document.getElementById('stage'),sb=st.querySelector('.stagebar');
-  const fit=()=>st.style.setProperty('--ov',(sb.offsetTop+sb.offsetHeight+8)+'px');
-  fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(sb);window.addEventListener('resize',fit);})();
+/* Windows open below the top bar, and the drawing is fitted to the room it has: measure both. */
+(function(){const hd=document.querySelector('header'),bd=$('board');
+  const top=document.querySelector('.stagebar'),foot=document.querySelector('.foot');
+  const fit=()=>{document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
+    // beside the parts list there is room left and right of the drawing, so only the upright layout (and a very low window) keeps clear of the top row
+    const f=[DOCK.matches||bd.clientHeight<420?top.offsetTop+top.offsetHeight+4:10,foot.offsetHeight+10],r=[bd.clientWidth,bd.clientHeight];
+    $('stage').style.setProperty('--foot',foot.offsetHeight+12+'px');
+    if(r.join()+f.join()!==room.join()+free.join()){room=r;free=f;applyVB();}};
+  fit();if(window.ResizeObserver){const ro=new ResizeObserver(fit);[hd,bd,top,foot].forEach(e=>ro.observe(e));}window.addEventListener('resize',fit);})();
 // ---------- settings (UI toggles; they act immediately) ----------
 let fpsOn=false;
 function applySettings(){

@@ -23,16 +23,16 @@ with sync_playwright() as p:
     pick('riser4'); pg.wait_for_timeout(900); pg.touchscreen.tap(*at(1,1)); ok('tap places a part',risers()==1); pg.wait_for_timeout(400)
     drag([at(3,1)],[at(3,4)]); ok('drag fills a block',risers()==5,risers()); pg.locator('#editok').tap()
     # selecting
-    pg.wait_for_timeout(300); pg.touchscreen.tap(*at(3,2)); n=lambda:pg.inner_text('#selbar b') if pg.is_visible('#selbar') else ''; ok('tap selects a tile',n()=='1 tile selected',n()); pg.wait_for_timeout(400)
-    ev("document.querySelector('#selbar [data-bulk=clear]').click()"); pg.locator('#selmode').tap(); drag([at(3,1)],[at(3,4)]); ok('drag selects a block',n()=='4 tiles selected',n()); pg.locator('#selmode').tap(); ev("document.querySelector('#selbar [data-bulk=clear]').click()")
+    pg.wait_for_timeout(300); pg.touchscreen.tap(*at(3,2)); n=lambda:pg.inner_text('#selbar b') if pg.is_visible('#selbar') else ''; ok('tap selects a tile',n()=='1 tile',n()); pg.wait_for_timeout(400)
+    ev("document.querySelector('#selbar [data-bulk=clear]').click()"); pg.locator('#selmode').tap(); drag([at(3,1)],[at(3,4)]); ok('drag selects a block',n()=='4 tiles',n()); pg.locator('#selmode').tap(); ev("document.querySelector('#selbar [data-bulk=clear]').click()")
     # view
     pg.click('#miso'); pg.wait_for_timeout(300); x,y=ev("(()=>{const r=document.getElementById('board').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
     front="(()=>{const e=[...document.querySelectorAll('#board .tgt')].map(e=>e.getBoundingClientRect());return [Math.min(...e.map(r=>r.top)),Math.max(...e.map(r=>r.bottom))]})()"
     a=at(7,7); f=cam(); drag([(x-60,y)],[(x-15,y)],wait=0); m=cam(); c=at(7,7); ok('drag sideways turns the board',abs(m[0]-f[0])>5,(f,m)); ok('the front follows the finger, as in the picture',c[0]>a[0]+5,(a,c)); pg.wait_for_timeout(700)
-    ev("__cf.reset()"); pg.wait_for_timeout(700); f=cam(); s=ev("scrollY"); h=ev(front); drag([(x-40,y-30)],[(x-10,y-30)],[(x-10,y+40)]); m=cam(); h2=ev(front); ok('then down tilts it, seen from higher up',m[1]>f[1]+3 and h2[1]-h2[0]>h[1]-h[0] and ev("scrollY")==s,(f,m,h,h2,ev("scrollY"),s))
+    ev("__cf.reset()"); pg.wait_for_timeout(700); f=cam(); s=ev("scrollY"); h=ev(front); drag([(x-10,y-30)],[(x-10,y+40)]); m=cam(); h2=ev(front); ok('drag down tilts it, seen from higher up',m[1]>f[1]+3 and h2[1]-h2[0]>h[1]-h[0] and ev("scrollY")==s,(f,m,h,h2,ev("scrollY"),s))
     ev("__cf.reset()"); pg.wait_for_timeout(700); drag([(x-20,y),(x+20,y)],[(x-60,y),(x+60,y)]); z=zoom(); ok('pinch apart zooms in',z['k']>1,z)
     drag([(x-30,y),(x+10,y)],[(x+20,y),(x+60,y)]); z2=zoom(); ok('two fingers move the zoomed board',z2['k']==z['k'] and z2['x']!=z['x'],(z,z2))
-    r=ev("(()=>{const r=document.getElementById('board').getBoundingClientRect();return [r.x+12,r.bottom-12]})()"); ev("__cf.setZoom(1)"); pg.wait_for_timeout(700)
+    r=ev("(()=>{const r=document.getElementById('board').getBoundingClientRect();return [r.x+12,r.y+r.height*.7]})()"); ev("__cf.setZoom(1)"); pg.wait_for_timeout(700)
     pg.touchscreen.tap(*r); pg.wait_for_timeout(60); pg.touchscreen.tap(*r); pg.wait_for_timeout(900); ok('double-tap beside the grid resets the view',zoom()['k']==1,zoom())
     # the window: touch first on a phone, the group in use first
     def help_(q,tap=True):

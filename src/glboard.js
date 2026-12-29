@@ -190,9 +190,10 @@ function overlay(boxes){
 // Cell names and the letters and numbers along the edges: painted once into one picture, then placed as small upright cards.
 const WS=5,WW=24,WH=16,WC=10;   // picture pixels per drawing unit; one card in drawing units; cards per row
 function wordPicture(){
-  const c=document.createElement('canvas'),n=GRID*GRID+2*GRID,x=c.getContext('2d'),font=getComputedStyle(document.body).fontFamily;c.width=WC*WW*WS;c.height=Math.ceil(n/WC)*WH*WS;x.scale(WS,WS);x.textAlign='center';x.lineJoin='round';
+  const c=document.createElement('canvas'),n=2*GRID*GRID+2*GRID,x=c.getContext('2d'),font=getComputedStyle(document.body).fontFamily;c.width=WC*WW*WS;c.height=Math.ceil(n/WC)*WH*WS;x.scale(WS,WS);x.textAlign='center';x.lineJoin='round';
   const put=(i,s,px,base,col,edge)=>{const X=(i%WC+.5)*WW,Y=(Math.floor(i/WC)+.5)*WH+base;x.font=px+'px '+font;if(edge){x.strokeStyle='rgba(0,0,0,.65)';x.lineWidth=edge;x.strokeText(s,X,Y);}x.fillStyle=col;x.fillText(s,X,Y);},mute='rgb('+theme().mute.join()+')';
   for(let i=0;i<GRID*GRID;i++)put(i,cellName(Math.floor(i/GRID),i%GRID),9,3,'#fff',2.5);
+  for(let i=0;i<GRID*GRID;i++)put(GRID*GRID+2*GRID+i,cellName(Math.floor(i/GRID),i%GRID),9,3,mute);   // plain names for empty cells
   for(let i=0;i<GRID;i++){put(GRID*GRID+i,String(i+1),12,4,mute);put(GRID*GRID+GRID+i,String.fromCharCode(65+i),12,4,mute);}
   gl.bindTexture(gl.TEXTURE_2D,words.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -202,8 +203,10 @@ function writeWords(lv){
   if(words.theme!==themeNo)wordPicture();const f=[];
   const card=(i,x,y,z,cell)=>{for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])f.push(x,y,z,(a-.5)*WW,(.5-b)*WH,cell,(i%WC+a)/WC,(Math.floor(i/WC)+b)/words.rows);};
   if(showHeaders)for(let i=0;i<GRID;i++){card(GRID*GRID+i,i+.5,-.6,0,0);card(GRID*GRID+GRID+i,-.6,i+.5,0,0);}
-  if(showLabels)for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++)card(r*GRID+c,c,r,cellTopZ(lv.cells[r][c]),1);
-  buffer(new Float32Array(f),words.buf);words.n=f.length/8;words.heads=showHeaders?GRID*12:0;
+  let bare=0;   // names of empty cells come first: like the letters along the edge, they lie behind walls and risers
+  for(const full of [false,true])if(showLabels)for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){const cell=lv.cells[r][c];if(!!cell.riser!==full)continue;
+    card(r*GRID+c+(full?0:GRID*GRID+2*GRID),c,r,cellTopZ(cell),1);if(!full)bare+=6;}
+  buffer(new Float32Array(f),words.buf);words.n=f.length/8;words.heads=showHeaders?GRID*12:0;words.bare=bare;
 }
 
 // ---- 6. draw
@@ -242,8 +245,9 @@ function draw(){
   if(over.ghost.n){use(prog.surface);gl.depthMask(true);gl.colorMask(false,false,false,false);one(over.ghost);gl.colorMask(true,true,true,true);gl.depthMask(false);one(over.ghost);use(prog.line);one(over.ghostE);}   // depth first, so only the nearest target shows
   gl.disable(gl.DEPTH_TEST);use(prog.surface);one(over.top);use(prog.line);one(over.topE);
   if(words.n){use(prog.word);gl.uniform2f(prog.word.u.uUnit,2*k/w,2*k/h);gl.uniform2f(prog.word.u.uNear,cam.dwx>0?.72:.28,cam.dwy>0?.72:.28);gl.bindTexture(gl.TEXTURE_2D,words.tex);gl.bindVertexArray(words.v);gl.vertexAttrib4f(4,0,0,0,0);
-    if(words.heads){gl.enable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,words.heads);gl.disable(gl.DEPTH_TEST);}   // walls and risers stand in front of the letters along the edge
-    gl.drawArrays(gl.TRIANGLES,words.heads,words.n-words.heads);}
+    const names=k*9>=6,behind=words.heads+(names?words.bare:0),first=words.heads+words.bare;   // cell names too small to read are left out
+    if(behind){gl.enable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,behind);gl.disable(gl.DEPTH_TEST);}   // walls and risers stand in front of these
+    if(names&&words.n>first)gl.drawArrays(gl.TRIANGLES,first,words.n-first);}
   gl.bindVertexArray(null);
 }
 const shown=()=>!!(gl&&cv&&!cv.hidden&&!lost);

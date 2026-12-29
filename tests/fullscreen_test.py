@@ -26,7 +26,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('#settingsbtn').click()");pg.keyboard.press('Escape')
         ok(tag+'Esc closes a window first',on() and pg.is_hidden('#modal'))
         pg.keyboard.press('Escape');ok(tag+'Esc then leaves',not on() and not real())
-        pg.evaluate("document.querySelector('#palette-card input').focus()");pg.keyboard.press('f');ok(tag+'F in the search box only types',not on())
+        pg.keyboard.press('/');pg.keyboard.press('f');ok(tag+'F in the search box only types',not on())
         pg.close()
     b.close()
 print('ERRORS:',errs);sys.exit(bool(errs))

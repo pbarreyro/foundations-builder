@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.click('#mb-view'); pg.click('[data-cmd=print]'); pg.fill('#io',clip); pg.click('#loadjson'); pg.keyboard.press('Escape'); ok('the export loads',st()==s0); pg.reload(); ok('kept after reload',st()==s0)
     # windows
     run('edit','settings'); a=title(); same=pg.is_visible('#setfps'); pg.keyboard.press('Escape'); pg.click('#settingsbtn'); ok('Settings is the toolbar window',same and a==title()=='Settings'); pg.keyboard.press('Escape')
-    run('help','keys'); keys=pg.inner_text('#keys'); ok('shortcut table',title()=='Keyboard shortcuts' and all(k in keys for k in ('Ctrl+Z','Ctrl+Y','Esc','Delete')) and pg.locator('#keys tbody tr').count()==24,pg.locator('#keys tbody tr').count()); pg.screenshot(path='menubar_keys.png'); pg.keyboard.press('Escape')
+    run('help','keys'); keys=pg.inner_text('#keys'); ok('shortcut table',title()=='Keyboard shortcuts' and all(k in keys for k in ('Ctrl+Z','Ctrl+Y','Esc','Delete')) and pg.locator('#keys tbody tr').count()==26,pg.locator('#keys tbody tr').count()); pg.screenshot(path='menubar_keys.png'); pg.keyboard.press('Escape')
     run('help','about'); ab=pg.inner_text('#about'); ok('About',all(k in ab for k in ('Version 0.1.0','designed by Philippe Barreyro (pheep)','Tired World Studio','Printable Scenery')) and '©' not in ab); pg.screenshot(path='menubar_about.png'); pg.click('#modal .dclose')
     # tile items in Edit: one tile lists each wall, several tiles share one item
     ev("localStorage.clear()"); pg.reload(); pg.click('#m2d')

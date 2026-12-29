@@ -28,7 +28,7 @@ with sync_playwright() as p:
         ok(f'{w}: board, layout and print list unchanged',pg.inner_html('#board')==board and pg.evaluate("JSON.stringify(__cf.state)")==st and pg.evaluate("document.getElementById('bom').innerText")==bom)
         pg.click('#mb-view'); pg.click('[data-cmd=inventory]'); ok(f'{w}: inventory filtered, total follows','riserRound' not in inv() and pg.inner_text('#invtotal')=='2 parts in total',pg.inner_text('#invtotal')); pg.keyboard.press('Escape')
         sets(c2=False); a=pal(); ok(f'{w}: only CF1, shared parts stay','riser4' in a and 'cobble01' not in a and 'cf1Top01' in a,len(a))
-        pg.fill('#search','skull'); ok(f'{w}: search says sets are hidden','hidden in Settings' in pg.inner_text('#palette')); pg.fill('#search','')
+        pg.keyboard.press('/'); pg.fill('#search','skull'); ok(f'{w}: search says sets are hidden','hidden in Settings' in pg.inner_text('#palette')); pg.fill('#search',''); pg.keyboard.press('Escape')
         sets(c1=False); ok(f'{w}: none on','All part sets are hidden' in pg.inner_text('#palette'))
         pg.reload(); pg.click('#settingsbtn'); ok(f'{w}: remembered',not any(pg.is_checked(f'#set-{i}') for i in range(3)) and pg.evaluate("JSON.stringify(__cf.state)")==st); pg.keyboard.press('Escape')
         sets(c1=True,c2=True,ex=True); pg.click('#mb-view'); pg.click('[data-cmd=inventory]'); ok(f'{w}: hidden count comes back',pg.input_value('#inv-riserRound')=='5' and len(pal())==59); pg.keyboard.press('Escape')
