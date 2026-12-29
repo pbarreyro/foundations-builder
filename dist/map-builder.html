@@ -38,8 +38,41 @@ header{position:sticky;top:0;z-index:15;background:var(--bg)}
 .mitem[aria-disabled=true]{color:var(--mute);opacity:.6;cursor:default}
 .mitem small{display:block;color:var(--mute);font-size:12.5px}
 .mitem kbd{margin-left:auto;font:inherit;font-size:12.5px;color:var(--mute)}
-#keys table{width:100%;border-collapse:collapse}#keys th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600}
-#keys th,#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:45%;font-weight:600}
+/* Help > gestures and shortcuts: a tab for touch and one for keyboard and mouse, in groups by what you are doing. */
+#keys h3{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:13.5px}#keys [role=tabpanel]>section:first-child h3{margin-top:0}
+#keys h3 i{font-style:normal;font-size:11.5px;font-weight:600;background:var(--accent);color:var(--panel);border-radius:99px;padding:1px 9px}
+#keys table{width:100%;border-collapse:collapse}
+#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:55%;font-weight:600}
+.gest{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:8px}
+.gest>div{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px}
+.gest svg{flex:none;width:112px;height:80px;border-radius:7px;background:var(--bg)}.gest b{display:block}.gest small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
+/* The gesture pictures. Each loops for 3.2 s. Without motion (reduced motion) every part shows in its end position, and the arrows tell the rest. */
+.gs .bd{fill:var(--panel);stroke:var(--mute);stroke-width:1}.gs .pt{fill:var(--riser);stroke:var(--panel)}.gs .sl{fill:color-mix(in srgb,var(--accent) 30%,transparent);stroke:var(--accent);stroke-width:2.4}
+.gs .hd{fill:var(--ink);stroke:var(--bg);stroke-width:.7}.gs .rg{fill:none;stroke:var(--accent);stroke-width:2}.gs .ft{fill:var(--accent);stroke:var(--bg);stroke-width:1.5}
+.gs .ar{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gs g,.gs rect,.gs circle{transform-box:view-box;transform-origin:0 0}
+.gs [class^=a-],.gs [class*=" a-"]{animation:3.2s ease-in-out infinite}
+.gs .a-tap{animation-name:g-tap}.gs .a-ring{animation-name:g-ring}.gs .a-ring2{animation-name:g-ring2}.gs .a-hold{animation-name:g-hold}
+.gs .a-on1{animation-name:g-on1}.gs .a-on2{animation-name:g-on2}.gs .a-on3{animation-name:g-on3}
+.gs .a-sweep{animation-name:g-sweep}.gs .a-side{animation-name:g-side}.gs .a-turn{animation-name:g-turn}.gs .a-tilt{animation-name:g-tilt}.gs .a-down{animation-name:g-down}
+.gs .a-out1{animation-name:g-out1}.gs .a-out2{animation-name:g-out2}.gs .a-grow{animation-name:g-grow}.gs .a-pan{animation-name:g-pan}.gs .a-back{animation-name:g-back}
+@keyframes g-tap{0%{transform:translate(14px,16px);opacity:0}22%{transform:none;opacity:1}30%{transform:scale(.88)}38%,85%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes g-ring{0%,27%{transform:scale(.3);opacity:0}30%{opacity:1}50%,100%{transform:scale(1.7);opacity:0}}
+@keyframes g-ring2{0%,40%{transform:scale(.3);opacity:0}43%{opacity:1}63%,100%{transform:scale(1.7);opacity:0}}
+@keyframes g-hold{0%,14%{opacity:0}20%,76%{opacity:1}84%,100%{opacity:0}}
+@keyframes g-on1{0%,28%{opacity:0}34%,92%{opacity:1}100%{opacity:0}}
+@keyframes g-on2{0%,44%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
+@keyframes g-on3{0%,60%{opacity:0}66%,92%{opacity:1}100%{opacity:0}}
+@keyframes g-sweep{0%,24%{transform:translate(-30px,-15.6px)}70%,100%{transform:none}}
+@keyframes g-side{0%,24%{transform:translate(-44px,0)}70%,100%{transform:none}}
+@keyframes g-turn{0%,24%{transform:rotate(80deg)}70%,100%{transform:rotate(10deg)}}
+@keyframes g-tilt{0%,38%{transform:scale(1,.75)}70%,100%{transform:scale(1,1.25)}}
+@keyframes g-down{0%,24%{transform:translate(-12px,-26px)}38%{transform:translate(0,-26px)}70%,100%{transform:none}}
+@keyframes g-out1{0%,24%{transform:translate(15px,9px)}70%,100%{transform:none}}
+@keyframes g-out2{0%,24%{transform:translate(-15px,-9px)}70%,100%{transform:none}}
+@keyframes g-grow{0%,24%{transform:scale(.6)}70%,100%{transform:none}}
+@keyframes g-pan{0%,24%{transform:translate(-26px,8px)}70%,100%{transform:none}}
+@keyframes g-back{0%,48%{transform:scale(1.2) rotate(17deg)}68%,100%{transform:none}}
 #about h3{margin:0;font-size:17px}#about h4{margin:14px 0 2px;font-size:13.5px}#about p{margin:0 0 6px}
 @media(pointer:coarse){.mtop{height:42px}.mitem{min-height:44px}.mitem kbd{display:none}.mitem[data-cmd=print] kbd{display:inline}}
 header #fsb{margin-left:auto}
@@ -66,7 +99,7 @@ header #fsb{margin-left:auto}
 .setrow input::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
 .setrow input:checked{background:var(--ok)}.setrow input:checked::after{transform:translateX(18px)}
 .setrow input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.settabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px;position:sticky;top:0;background:var(--card);z-index:1}
+.settabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px;position:sticky;top:0;background:var(--panel);z-index:1}
 .settabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:9px 16px;font-weight:700;margin-bottom:-1px}
 .settabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}.settabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .setrow.off{cursor:not-allowed}.setrow.off b,.setrow.off small{opacity:.65}.setrow.off input{cursor:not-allowed;opacity:.5}
@@ -2417,9 +2450,10 @@ const PANES={print:'Print list',inventory:'Inventory',rules:'Stacking rules enfo
 let modalOpener=null;
 function openModal(name,opener){
   if(name==='settings')applySettings();
+  if(name==='keys')showKeyTab(onTouch()?'touch':'keys');
   if(name==='inventory'){$('invsearch').value='';renderInventory();}
   document.querySelectorAll('#modal .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===name));
-  $('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
+  if(name!=='keys')$('mtitle').textContent=PANES[name];$('modal').dataset.pane=name;$('modal').hidden=false;modalOpener=opener||modalOpener;
   $('settingsbtn').setAttribute('aria-expanded',String(name==='settings'));
   if(drag){drag=null;}
   const st=$('stage').getBoundingClientRect();if(st.top<0||st.top>innerHeight*.5){try{$('stage').scrollIntoView({block:'start'});}catch(e){}}
@@ -2433,7 +2467,7 @@ addEventListener('keydown',e=>{if($('modal').hidden)return;
   if(e.key==='Tab'){const f=[...$('modal').querySelectorAll('.dlg button:not([disabled]),.dlg input,.dlg textarea')].filter(x=>x.offsetParent);   // keep focus inside the dialog
     if(!f.length)return;const i=f.indexOf(document.activeElement);
     if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}
-  else if(!(e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!e.target.closest?.('#settabs')){e.stopImmediatePropagation();}   // board shortcuts (R, Q, E, Delete) stay off while a panel is open
+  else if(!(e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!e.target.closest?.('.settabs')){e.stopImmediatePropagation();}   // board shortcuts (R, Q, E, Delete) stay off while a panel is open
 },true);
 // ---------- menu bar ----------
 // Each entry: id, label, run; optional key = shortcut shown, sub = small second line,
@@ -2476,22 +2510,64 @@ const MENUS=[
   {id:'view',label:'View',items:()=>[
     {id:'print',label:'Print List…',key:toPrint()?toPrint()+' to print':'',run:b=>openModal('print',b)},
     {id:'inventory',label:'Inventory…',run:b=>openModal('inventory',b)}]},
-  {id:'help',label:'Help',items:[
+  {id:'help',label:'Help',items:()=>[
     {id:'rules',label:'Rules',run:b=>openModal('rules',b)},
-    {id:'keys',label:'Keyboard shortcuts',run:b=>openModal('keys',b)},
+    {id:'keys',label:KEY_TITLES[onTouch()?'touch':'keys'],run:b=>openModal('keys',b)},
     {id:'about',label:'About',run:b=>openModal('about',b)}]}];
-// The table in Help > Keyboard shortcuts. TODO: custom shortcuts (a later feature) get their own rows here.
-const SHORTCUTS=[
-  ['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],
-  ['Stop placing, clear the selection, or close a window','Esc'],
-  ['Select tiles on or off','S'],['Rotate the topper or round riser','R'],['Remove the topper or booster from the selected tiles','Delete or Backspace'],
-  ['Rotate the view left','Q'],['Rotate the view right','E'],
-  ['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],
-  ['Full screen on or off','F'],['Leave full screen','Esc'],
-  ['Add a tile to the selection','Shift or '+CMD.replace('+','')+' and click'],['Select a block of tiles',CMD.replace('+','')+' and drag'],
-  ['Move the board when zoomed in','Shift and drag'],['Zoom at the pointer',CMD.replace('+','')+' and mouse wheel'],
-  ['Move through the menus','Arrow keys, Home, End, Enter']];
-$('keys').innerHTML='<table><thead><tr><th>Action</th><th>Shortcut</th></tr></thead><tbody>'+SHORTCUTS.map(([a,k])=>`<tr><td>${a}</td><td>${k}</td></tr>`).join('')+'</tbody></table><p class="sub">These are the standard shortcuts. Custom shortcuts are planned for a later version.</p>';
+// ---------- Help > Touch gestures / Keyboard shortcuts ----------
+// One window with two tabs. It opens on the tab for what the person is using, and puts the group that fits what they are doing first.
+// TODO: custom shortcuts (a later feature) get their own rows here.
+let lastPointer='';addEventListener('pointerdown',e=>{lastPointer=e.pointerType;},true);
+const onTouch=()=>lastPointer?lastPointer==='touch':matchMedia('(pointer:coarse)').matches;
+const KEY_TITLES={touch:'Touch gestures',keys:'Keyboard shortcuts'};
+const KEY_GROUPS={place:'Placing a part',select:'Selecting tiles',view:'Moving the view',any:'Any time'};
+const keyNow=()=>armed?'place':selMode||sels.length?'select':zoomLv!==ZDEF?'view':'';
+const HOLD=CMD.replace('+','');
+const SHORTCUTS={
+  place:[['Rotate the part, if it can turn','R'],['Stop placing','Esc'],['Fill a block with a riser, topper or booster','Drag across cells']],
+  select:[['Select tiles on or off','S'],['Add a tile to the selection','Shift or '+HOLD+' and click'],['Select a block of tiles',HOLD+' and drag'],
+    ['Rotate the topper or round riser','R'],['Remove the topper or booster','Delete or Backspace'],['Clear the selection','Esc']],
+  view:[['Rotate left','Q'],['Rotate right','E'],['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],['Zoom at the pointer',HOLD+' and mouse wheel'],
+    ['Turn the board','Drag it'],['Move the board when zoomed in','Shift and drag'],['Reset the view','Double-click beside the grid'],
+    ['Full screen on or off','F'],['Leave full screen','Esc']],
+  any:[['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],['Close a window or menu','Esc'],['Move through the menus','Arrow keys, Home, End, Enter']]};
+// Pictures: a small 3 x 3 board, seen at an angle, and a hand (one finger) or dots (two fingers). The a-* classes are the animations.
+const HAND='<path class="hd" transform="scale(1.35) translate(-11.5 -6.4)" d="M18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>';
+const gCell=(i,j,c)=>`<rect class="${c}" x="${17*i-25.5}" y="${17*j-25.5}" width="17" height="17"/>`;
+const gBoard=(extra='',cls='',x=56,y=36)=>`<g transform="translate(${x} ${y}) scale(1.25 .65)"><g class="${cls}"><g transform="rotate(45)">${[0,1,2].flatMap(j=>[0,1,2].map(i=>gCell(i,j,'bd'))).join('')}${extra}</g></g></g>`;
+const at=(x,y,h)=>`<g transform="translate(${x} ${y})">${h}</g>`;
+const gTap=(x,y,twice)=>at(x,y,`<circle class="rg a-ring" r="8"/>${twice?'<circle class="rg a-ring2" r="8"/>':''}<g class="a-tap">${HAND}</g>`);
+const gDrag=(x,y,move)=>at(x,y,`<g class="${move}"><circle class="rg a-hold" r="7"/>${HAND}</g>`);
+const gDot=(x,y,move)=>at(x,y,`<g class="${move}"><circle class="rg a-hold" r="9"/><circle class="ft" r="5"/></g>`);
+const gRow=c=>[0,1,2].map(i=>gCell(i,1,c+' a-on'+(i+1))).join('');
+const GESTURES={
+  place:[
+    ['Place a part','Tap a part in the list, then tap a green target.',gBoard(gCell(1,1,'pt a-on1'))+gTap(56,36)],
+    ['Fill a block','Drag across cells. Works with risers, toppers and booster rings.',gBoard(gRow('pt'))+gDrag(71,43.8,'a-sweep')]],
+  select:[
+    ['Select a tile','Tap it while no part is picked.',gBoard(gCell(1,1,'sl a-on1'))+gTap(56,36)],
+    ['Select a block','Turn on Select tiles, the dashed square in the toolbar, then drag. A tap adds or removes one tile.',gBoard(gRow('sl'))+'<rect x="7" y="7" width="13" height="13" rx="2" class="ar" stroke-dasharray="3 3"/>'+gDrag(71,43.8,'a-sweep')]],
+  view:[
+    ['Turn the board','Drag sideways with one finger. If the drag would fill or select tiles, start beside the grid.',gBoard(gCell(2,2,'pt'),'a-turn',56,30)+'<path class="ar" d="M30 60q26 9 50 0m-6-3 6 3-4 6"/>'+gDrag(78,53,'a-side')],
+    ['Tilt the board','Isometric view only. Start sideways, then move down to look from higher up, or up to look from lower.',at(50,38,'<g class="a-tilt">'+gBoard('','',0,0)+'</g>')+'<path class="ar" d="M84 18h12v26m-4-5 4 5 4-5"/>'+gDrag(86,46,'a-down')],
+    ['Zoom','Pinch two fingers apart or together.',gBoard('','a-grow',56,40)+'<path class="ar" d="m24 26-6-4m0 5v-5h5M88 54l6 4m0-5v5h-5"/>'+gDot(32,28,'a-out1')+gDot(80,52,'a-out2')],
+    ['Move the board','When zoomed in, drag with two fingers.',`<g class="a-pan">${gBoard('','',58,42)}</g><path class="ar" d="m40 14 28-8m-6-2 6 2-4 5"/>`+gDot(54,36,'a-pan')+gDot(72,42,'a-pan')],
+    ['Reset the view','Double-tap beside the grid.',gBoard('','a-back',50,32)+gTap(92,52,true)]]};
+function keyList(tab){
+  const src=tab==='touch'?GESTURES:SHORTCUTS,now=keyNow(),ids=Object.keys(src);
+  return (now?[now,...ids.filter(k=>k!==now)]:ids).map(k=>`<section data-group="${k}"><h3>${KEY_GROUPS[k]}${k===now?'<i>Now</i>':''}</h3>`
+    +(tab==='touch'?'<div class="gest">'+src[k].map(([a,t,pic])=>`<div><svg class="gs" viewBox="0 0 112 80" aria-hidden="true">${pic}</svg><span><b>${a}</b><small>${t}</small></span></div>`).join('')+'</div>'
+      :'<table><tbody>'+src[k].map(([a,t])=>`<tr><td>${a}</td><td>${t}</td></tr>`).join('')+'</tbody></table>')+'</section>').join('')
+    +(tab==='touch'?'':'<p class="sub">These are the standard shortcuts. Custom shortcuts are planned for a later version.</p>');
+}
+$('keys').innerHTML='<div class="settabs" id="keytabs" role="tablist" aria-label="Kind of controls">'+[['touch','Touch'],['keys','Keyboard and mouse']].map(([k,l])=>`<button type="button" role="tab" id="keytab-${k}" data-tab="${k}" aria-controls="keylist">${l}</button>`).join('')+'</div><div id="keylist" role="tabpanel"></div>';
+function showKeyTab(tab,focus){
+  document.querySelectorAll('#keytabs [role=tab]').forEach(b=>{const on=b.dataset.tab===tab;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
+  $('keylist').innerHTML=keyList(tab);$('keylist').setAttribute('aria-labelledby','keytab-'+tab);$('mtitle').textContent=KEY_TITLES[tab];
+  $('modal').querySelector('.dbody').scrollTop=0;
+}
+$('keytabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showKeyTab(b.dataset.tab);});
+$('keytabs').addEventListener('keydown',e=>{e.stopPropagation();if(/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)){e.preventDefault();showKeyTab(e.key==='Home'?'touch':e.key==='End'?'keys':e.target.dataset.tab==='touch'?'keys':'touch',true);}});
 $('appver').textContent=APP_VERSION;
 $('menubar').innerHTML=MENUS.map(m=>`<div class="mdrop"><button class="mtop" id="mb-${m.id}" aria-haspopup="menu" aria-expanded="false">${m.label}</button><div class="mpop" role="menu" aria-labelledby="mb-${m.id}" hidden></div></div>`).join('');
 let hoverAt=-1e9;   // when pointing opened a menu: a click that follows at once must not close it again
