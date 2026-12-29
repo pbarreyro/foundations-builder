@@ -2694,6 +2694,8 @@ body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padd
 (()=>{
   const root=document.documentElement,body=document.body,find=s=>document.querySelector(s),board=find('#board'),note=find('#fsnote');
   const icon=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  // fullscreen_exit from Google's Material Icons (Apache License 2.0)
+  const EXIT='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>';
   const btn=document.createElement('button');btn.id='fsb';btn.type='button';
   // Where the button goes: the speed test's bar, the print tracker's bar, the brand sheet's links, or the page's header.
   const home=find('#ftbar')||find('#bar')||find('body>nav>div')||find('body>header')||body;
@@ -2704,7 +2706,7 @@ body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padd
   function say(t){note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>{note.textContent='';},7000);}
   function show(){
     const on=isOn(),name=on?'Exit full screen':'Full screen',pin=home===body||fill||(on&&!sticky);
-    btn.innerHTML=icon(on?'M6 6l12 12M18 6 6 18':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')+'<span>Exit</span>';
+    btn.innerHTML=(on?EXIT:icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'))+'<span>Exit</span>';
     btn.title=name+' (F)';btn.setAttribute('aria-label',name);btn.setAttribute('aria-pressed',on);
     btn.classList.toggle('pin',pin);
     const to=fill?body:home,had=document.activeElement===btn;
