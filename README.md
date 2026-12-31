@@ -64,6 +64,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
   - `tests/part_sets_test.py`  Part set checkboxes: filtering, shared parts, placed parts kept, armed part, persistence, old saves, phone width. Exits non-zero on a failure.
   - `tests/area_fill_test.py`  Drag-to-fill in both views: preview, skipping filled cells, single undo, Esc, blocked cells, walls unaffected.
   - `tests/drag_test.py`  Real mouse drags: rotate in both views, no accidental placement, snapping, persistence.
+  - `tests/touch_drag_test.py`  Phone: filling and selecting a block with a finger, also after a pinch and after a touch whose lift was never reported.
   - `tests/order_test.py`  Depth-order check. Ray-casts the 3D boxes at random camera angles and compares the true nearest box
     with the one the browser actually draws on top. Last run on a dense 8x8 layout (160 boxes): 40 angles, about 5,000 interior samples, 0 mismatches.
   - `tests/floor_widget_test.py`  Floor widget: requirement counts, Complete badge, placement inside the board card, phone width.
