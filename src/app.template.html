@@ -38,8 +38,10 @@ header{position:sticky;top:0;flex:none;z-index:15;background:var(--bg)}
 /* Help > gestures and shortcuts: a tab for touch and one for keyboard and mouse, in groups by what you are doing. */
 #keys h3{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:13.5px}#keys [role=tabpanel]>section:first-child h3{margin-top:0}
 #keys h3 i{font-style:normal;font-size:11.5px;font-weight:600;background:var(--accent);color:var(--panel);border-radius:99px;padding:1px 9px}
-#keys table{width:100%;border-collapse:collapse}
-#keys td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}#keys td:first-child{width:55%;font-weight:600}
+#keys table{width:100%;table-layout:fixed;border-collapse:collapse}
+#keys td{height:35px;padding:3px 8px 3px 0;box-sizing:border-box;border-bottom:1px solid var(--line);vertical-align:middle}#keys td:first-child{width:50%;font-weight:600}
+.kc{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:27px;height:27px;margin:1.5px 0;padding:0 7px;border:1px solid var(--mute);border-bottom-width:3px;border-radius:6px;background:var(--panel);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;vertical-align:middle}
+.kc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.kc svg:only-child{margin:0 -2px}.kcs{white-space:nowrap}
 .gest{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:8px}
 .gest>div{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px}
 .gest svg{flex:none;width:112px;height:80px;border-radius:7px;background:var(--bg)}.gest b{display:block}.gest small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
@@ -1307,14 +1309,21 @@ const KEY_TITLES={touch:'Touch gestures',keys:'Keyboard shortcuts'};
 const KEY_GROUPS={place:'Placing a part',select:'Selecting tiles',view:'Moving the view',any:'Any time'};
 const keyNow=()=>armed?'place':selMode||sels.length?'select':zoomLv!==ZDEF?'view':'';
 const HOLD=CMD.replace('+','');
+// A name in [brackets] is drawn as a keycap; [Ctrl]+[Z] stays on one line. KEY_ICONS are the symbols printed on the special keys.
+const KEY_ICONS={Shift:'M8 2 2.5 8H5.5v5h5V8h3z',Enter:'M13 3v6H3m3.5-3.5L3 9l3.5 3.5',Backspace:'M5.5 3.5H14v9H5.5L1.5 8zM7.5 6l4 4m0-4-4 4',Tab:'M2 8h9M7.5 4.5 11 8l-3.5 3.5M14 4v8',
+  Left:'M13 8H3m4-4L3 8l4 4',Up:'M8 13V3M4 7l4-4 4 4',Down:'M8 3v10m-4-4 4 4 4-4',Right:'M3 8h10M9 4l4 4-4 4'};
+const keyCap=k=>{const p=KEY_ICONS[k],arrow=/^(Left|Up|Down|Right)$/.test(k);
+  return `<kbd class="kc">${p?`<svg viewBox="0 0 16 16" ${arrow?`role="img" aria-label="${k} arrow"`:'aria-hidden="true"'}><path d="${p}"/></svg>`:''}${arrow?'':k}</kbd>`;};
+const keyCaps=t=>t.replace(/\[[^\]]+\](?:\+\[[^\]]+\])*/g,m=>`<span class="kcs">${m.slice(1,-1).split(']+[').map(keyCap).join(' + ')}</span>`);
 const SHORTCUTS={
-  place:[['Rotate the part, if it can turn','R'],['Stop placing','Esc'],['Fill a block with a riser, topper or booster','Drag across cells']],
-  select:[['Select tiles on or off','S'],['Add a tile to the selection','Shift or '+HOLD+' and click'],['Select a block of tiles',HOLD+' and drag'],
-    ['Rotate the topper or round riser','R'],['Remove the topper or booster','Delete or Backspace'],['Clear the selection','Esc']],
-  view:[['Rotate left','Q'],['Rotate right','E'],['Zoom in','+'],['Zoom out','−'],['Zoom to 1×','0'],['Zoom at the pointer','Mouse wheel'],
-    ['Turn the board','Drag it'],['Move the board when zoomed in','Shift and drag'],['Reset the view','Double-click beside the grid'],
-    ['Full screen on or off','F'],['Leave full screen','Esc']],
-  any:[['Undo',CMD+'Z'],['Redo',CMD+'Y or '+CMD+'Shift+Z'],['Show or hide the parts list','P'],['Search the parts','/'],['Close a window or menu','Esc'],['Move through the menus','Arrow keys, Home, End, Enter']]};
+  place:[['Rotate the part, if it can turn','[R]'],['Stop placing','[Esc]'],['Fill a block with a riser, topper or booster','Drag across cells']],
+  select:[['Select tiles on or off','[S]'],['Add a tile to the selection',`[Shift] or [${HOLD}] and click`],['Select a block of tiles',`[${HOLD}] and drag`],
+    ['Rotate the topper or round riser','[R]'],['Remove the topper or booster','[Delete] or [Backspace]'],['Clear the selection','[Esc]']],
+  view:[['Rotate left','[Q]'],['Rotate right','[E]'],['Zoom in','[+]'],['Zoom out','[−]'],['Zoom to 1×','[0]'],['Zoom at the pointer','Mouse wheel'],
+    ['Turn the board','Drag it'],['Move the board when zoomed in','[Shift] and drag'],['Reset the view','Double-click beside the grid'],
+    ['Full screen on or off','[F]'],['Leave full screen','[Esc]']],
+  any:[['Undo',`[${HOLD}]+[Z]`],['Redo',`[${HOLD}]+[Y] or [${HOLD}]+[Shift]+[Z]`],['Show or hide the parts list','[P]'],['Search the parts','[/]'],['Close a window or menu','[Esc]'],
+    ['Move through the menus','[Left] [Up] [Down] [Right] [Home] [End]'],['Choose a menu item','[Enter] or [Space]'],['Next or previous button','[Tab] or [Shift]+[Tab]']]};
 // Pictures: a small 3 x 3 board, seen at an angle, and a hand (one finger) or dots (two fingers). The a-* classes are the animations.
 const HAND='<path class="hd" transform="scale(1.35) translate(-11.5 -6.4)" d="M18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>';
 const gCell=(i,j,c)=>`<rect class="${c}" x="${17*i-25.5}" y="${17*j-25.5}" width="17" height="17"/>`;
@@ -1341,7 +1350,7 @@ function keyList(tab){
   const src=tab==='touch'?GESTURES:SHORTCUTS,now=keyNow(),ids=Object.keys(src);
   return (now?[now,...ids.filter(k=>k!==now)]:ids).map(k=>`<section data-group="${k}"><h3>${KEY_GROUPS[k]}${k===now?'<i>Now</i>':''}</h3>`
     +(tab==='touch'?'<div class="gest">'+src[k].map(([a,t,pic])=>`<div><svg class="gs" viewBox="0 0 112 80" aria-hidden="true">${pic}</svg><span><b>${a}</b><small>${t}</small></span></div>`).join('')+'</div>'
-      :'<table><tbody>'+src[k].map(([a,t])=>`<tr><td>${a}</td><td>${t}</td></tr>`).join('')+'</tbody></table>')+'</section>').join('')
+      :'<table><tbody>'+src[k].map(([a,t])=>`<tr><td>${a}</td><td>${keyCaps(t)}</td></tr>`).join('')+'</tbody></table>')+'</section>').join('')
     +(tab==='touch'?'':'<p class="sub">These are the standard shortcuts. Custom shortcuts are planned for a later version.</p>');
 }
 $('keys').innerHTML='<div class="settabs" id="keytabs" role="tablist" aria-label="Kind of controls">'+[['touch','Touch'],['keys','Keyboard and mouse']].map(([k,l])=>`<button type="button" role="tab" id="keytab-${k}" data-tab="${k}" aria-controls="keylist">${l}</button>`).join('')+'</div><div id="keylist" role="tabpanel"></div>';
