@@ -231,5 +231,20 @@ function innerTests() {
   T('blank corner topper takes riser rotation',P('blankCorner',{r:6,c:6,rot:0})===null&&s.levels[0].cells[6][6].cap.rot===0);
   T('blank corner topper refused on a plain topper slot of round riser? normal blank refused',(()=>{let a=E.newState(1);a=E.place(a,'riserRound',{L:0,r:1,c:1,rot:1}).state;return !E.place(a,'blank',{L:0,r:1,c:1}).ok&&E.place(a,'blankCorner',{L:0,r:1,c:1}).ok;})());
 })();
+// 6in Stair Walls facing each other: their stairs stick out .63 of a tile each, so one tile between them is not enough
+(()=>{ const T=(n,c)=>t('stairs: '+n,c), SW='wallStair';
+  const risers=l=>l.reduce((a,[r,c])=>E.place(a,'riser4',{L:0,r,c}).state,E.newState(1)), put=(s,id,r,c,side)=>E.place(s,id,{L:0,r,c,side});
+  const ns=risers([[1,3],[3,3]]), ew=risers([[3,1],[3,3]]);
+  const A=put(ns,SW,1,3,'S').state, B=put(ns,SW,3,3,'N').state, C=put(ew,SW,3,1,'E').state, D=put(ew,SW,3,3,'W').state, x=put(A,SW,3,3,'N');
+  T('refused across one tile, whichever side comes first', !x.ok&&!put(B,SW,1,3,'S').ok&&!put(C,SW,3,3,'W').ok&&!put(D,SW,3,1,'E').ok);
+  T('the reason names the other wall', /B4/.test(x.reason)&&/stairs/.test(x.reason));
+  T('any other wall may face it, also the 6in Stairs', put(A,'wall01',3,3,'N').ok&&put(A,'wallCF1',3,3,'N').ok&&put(A,'wallStairsCF1',3,3,'N').ok);
+  T('allowed across two tiles', put(put(risers([[1,3],[4,3]]),SW,1,3,'S').state,SW,4,3,'N').ok);
+  T('allowed back to back and on neighbouring columns', put(A,SW,1,3,'N').ok&&put(put(risers([[1,3],[3,4]]),SW,1,3,'S').state,SW,3,4,'N').ok);
+  const wide=risers([[1,3],[1,4],[3,3],[3,4]]);
+  T('across joints: refused when straight opposite', !put(put(wide,SW,1,3,'Sba').state,SW,3,3,'Nba').ok);
+  T('across joints: allowed half a tile apart', put(put(wide,SW,1,3,'Sba').state,SW,3,3,'N').ok&&put(put(wide,SW,1,3,'Sba').state,SW,3,4,'N').ok);
+  const bad=JSON.parse(JSON.stringify(A)); { const k=Object.keys(B.levels[0].walls)[0]; bad.levels[0].walls[k]=SW; const gone=E.prune(bad); T('a saved layout with such a pair loses one of them, with a notice', Object.keys(bad.levels[0].walls).length===1&&gone.length===1); }
+})();
 console.log(fails ? fails + ' FAILED (incl. round)' : 'ALL PASSED (incl. round)');
 process.exit(fails ? 1 : 0);

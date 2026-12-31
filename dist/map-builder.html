@@ -230,6 +230,7 @@ header{position:sticky;top:0;flex:none;z-index:15;background:var(--bg)}
           <li><b>3″ walls</b> take half of a face (the left or right half). A 3″ wall fits beside another 3″ wall or beside a corner leg. A 6″ wall needs the whole face. A 3″ wall takes 1 clip.</li>
           <li><b>Square Corner Outer</b> wraps an outside corner of a 4 Way Riser. It uses 3″ of each of the two faces that meet there, and neither face may have a riser against it. It does not fit where another riser touches the same corner diagonally, unless that riser’s rounded corner is the one touching. It takes 2 clips, one per leg.</li>
           <li><b>Square Corner Inner</b> lines an inside corner: it goes in an empty cell, in the angle between two 4 Way Risers, and clips to both. It takes 2 clips. Without it, two walls cannot meet at an inside corner, because they would collide.</li>
+          <li><b>6″ Stair Walls</b> cannot face each other across a gap of one tile, because their stairs would run into each other. Set half a tile apart, or two tiles apart, they fit.</li>
           <li><b>Board Level Riser</b> takes toppers, but has no wall slots.</li>
           <li>A <b>Booster Ring</b> replaces the topper when you want to stack another riser on top (floor 2, next step).</li>
           <li>Removing or swapping a riser removes everything that depended on it, and tells you.</li>
@@ -605,6 +606,13 @@ const cellName = (r, c) => String.fromCharCode(65 + r) + (c + 1);   // A1..H8
 // THE RULES. Returns null if the item at 'loc' is allowed, otherwise a short reason the UI shows to the user.
 // It is called after an item has been put into a copy of the state, and again by prune() for every item, so a
 // rule only has to describe what the item itself needs.
+// The flight of a 6in Stair Wall sticks out .63 of a tile (measured on the part), over the middle half of its wall: [x0, y0, x1, y1] on the board.
+const STAIR_OUT = .63, STAIRS_MEET = 'Its stairs would run into';
+function stairFlight(r, c, side) {
+  const f = side[0], o = isJoint(side) ? .5 : 0;
+  if (f === 'N' || f === 'S') return [c + o + .25, f === 'S' ? r + 1 : r - STAIR_OUT, c + o + .75, f === 'S' ? r + 1 + STAIR_OUT : r];
+  return [f === 'E' ? c + 1 : c - STAIR_OUT, r + o + .25, f === 'E' ? c + 1 + STAIR_OUT : c, r + o + .75];
+}
 function check(state, loc) {
   const lv = state.levels[loc.L], cell = lv.cells[loc.r][loc.c];
   // Risers: floor 1 sits on the board; a riser on a higher floor needs a Booster Ring on the riser below it.
@@ -676,6 +684,11 @@ function check(state, loc) {
           if (o) return 'It would collide with ' + CATALOG[lv.walls[o]].name + ' on ' + cellName(qr, qc) + ' at the inside corner: use a Square Corner Inner there, or leave one side bare';
         }
       }
+    }
+    if (wp.id === 'wallStair') {   // two flights facing each other across one tile need 1.26 tiles (from the part's measured size)
+      const a = stairFlight(loc.r, loc.c, loc.side), E = 1e-6;
+      const o = Object.keys(lv.walls).find(k => { if (k === me || lv.walls[k] !== 'wallStair') return false; const [r, c, sd] = k.split(','), b = stairFlight(+r, +c, sd); return a[0] < b[2] - E && b[0] < a[2] - E && a[1] < b[3] - E && b[1] < a[3] - E; });
+      if (o) { const [r, c] = o.split(','); return STAIRS_MEET + ' the stairs of the ' + wp.name + ' on ' + cellName(+r, +c) + ' (' + sideName(o) + '): they need more than one tile between them'; }
     }
     return null;
   }
@@ -1484,6 +1497,16 @@ const thumbIso = p => drawPart(p, false), thumbTop = p => drawPart(p, true);
 // ---------- walls and stairs on the 3D board ----------
 // On the board a wall's body ends level with the floor it stands beside (riser plus topper), as the printed walls do.
 const FLOOR_Z = .46, BOARD_HIGH = FLOOR_Z / WALL_H;
+// A wall, corner or stair seen from straight above, for the 2D board: the same model as the icon and the 3D board, at its measured size.
+// turn = quarter turns in degrees; S = picture units per riser. Drawn around the model's own (0, 0).
+const _planCache = new Map();
+function boardPlan(p, turn, S) {
+  const key = p.id + '|' + turn + '|' + S; let v = _planCache.get(key);
+  if (v == null) { const M = modeller(true, S, 0, 0, turn); M.exact = M.board = true; modelPart(M, p); _planCache.set(key, v = M.svg()); }
+  return v;
+}
+// How far the stairs reach out of the wall, for the 2D board's placement targets: [x0, y0, x1, y1] in the model's own units
+const STAIR_REACH = { wallStair: [.24, 0, .76, .63], wallStairsCF1: [0, 0, 1, .302] };
 // The part from any angle. o = {turn, tilt, top, size, standalone}: turn in degrees (icons use partTurn(p), 0 for top), tilt 5 to 80
 // (icons use ISO_TILT), top = from straight above. The part keeps one size and place while it turns. Not cached.
 const _sizeCache = new Map();
@@ -1508,7 +1531,7 @@ function partThumb(p, opt) {
   }
   return v;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };
+if (typeof module !== 'undefined') module.exports = { boardPlan, STAIR_REACH, COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };
 
 </script>
 <script>
@@ -1575,8 +1598,8 @@ const jointShown=(r,c,sd)=>jointOpen(r,c,sd)&&valid({L,r,c,side:sd}).ok;
 // riser units along the face, measured from the start of cell (r, c).
 const JW=.3,tgtSpan=(r,c,sd)=>{if(isJoint(sd))return [1-JW,1+JW];const j=sd[0]+'ba',[a,b]=JOINT_STEP[sd[0]];
   return jointShown(r-a,c-b,j)||jointShown(r,c,j)?[JW+.03,1-JW-.03]:[.04,.96];};
-// interior faces stay hidden: show a blocked target only if it isn't just a neighbouring riser in the way
-const tgtShown=(res,r,c,sd)=>res.ok||!isJoint(sd)&&(CATALOG[armed].inner?insideCorner(r,c,sd):!facesOf(sd).some(f=>inBounds(r+DELTA[f][0],c+DELTA[f][1])));
+// interior faces stay hidden: show a blocked target only if it isn't just a neighbouring riser in the way, or if two Stair Walls would meet there
+const tgtShown=(res,r,c,sd)=>res.ok||res.reason.startsWith(STAIRS_MEET)||!isJoint(sd)&&(CATALOG[armed].inner?insideCorner(r,c,sd):!facesOf(sd).some(f=>inBounds(r+DELTA[f][0],c+DELTA[f][1])));
 // An empty cell with a riser on both sides of this corner
 const insideCorner=(r,c,sd)=>!state.levels[L].cells[r][c].riser&&CORNERS[sd].every(d=>{const q=state.levels[L].cells[r+DELTA[d][0]];return !!(q&&q[c+DELTA[d][1]]&&q[c+DELTA[d][1]].riser);});
 // Every place the part p could be offered: a cell, or a cell plus side for walls. The renderers choose which to show.
@@ -1672,8 +1695,8 @@ function toggleSel(r,c){setSel(isSel(r,c)?sels.filter(q=>!(q.r===r&&q.c===c)):se
 function selCells(a){const out=[];for(let r=Math.min(a.r0,a.r1);r<=Math.max(a.r0,a.r1);r++)for(let c=Math.min(a.c0,a.c1);c<=Math.max(a.c0,a.c1);c++)out.push({r,c});return out;}
 // ---------- flat (top-down) renderer, rotatable ----------
 // Drawn in a 680x680 box inside a group rotated by flatYaw. CELL = pixels per riser; S scales art designed for a 140px cell.
-// Walls are thin rectangles just outside the cell edge (EDGE), 3in walls are half of one (halfRect), corners are L-shaped
-// polygons (cornerPts). Targets are drawn last so they sit on top and receive the clicks.
+// Walls, corners and stairs are the 3D models seen from above (boardPlan in thumbs.js), so pillars and steps stick out as on the parts.
+// Their targets, and Board Edging, are thin rectangles just outside the cell edge (EDGE, halfRect) or L-shaped polygons (cornerPts). Targets are drawn last so they sit on top and receive the clicks.
 function renderFlat(){
   const V=680,CELL=Math.floor(560/GRID),S=CELL/140,M=(V-CELL*GRID)/2,WT=Math.max(8,15*S),PD=Math.max(4,8*S),C=V/2,lv=state.levels[L],A=flatYaw;
   const EDGE={N:(r,c)=>[M+c*CELL+PD,M+r*CELL-WT,CELL-2*PD,WT],S:(r,c)=>[M+c*CELL+PD,M+(r+1)*CELL,CELL-2*PD,WT],W:(r,c)=>[M+c*CELL-WT,M+r*CELL+PD,WT,CELL-2*PD],E:(r,c)=>[M+(c+1)*CELL,M+r*CELL+PD,WT,CELL-2*PD]};
@@ -1682,10 +1705,13 @@ function renderFlat(){
     return [[cx-ox*LEG,cy+oy*WT],[cx+ox*WT,cy+oy*WT],[cx+ox*WT,cy-oy*LEG],[cx,cy-oy*LEG],[cx,cy],[cx-ox*LEG,cy]].map(q=>f1(q[0])+','+f1(q[1])).join(' ');};
   const up=(x,y)=>`transform="rotate(${f1(-A)} ${f1(x)} ${f1(y)})"`; // keeps text upright while the board turns
   let s=`<g transform="rotate(${f1(A)} ${C} ${C})">`;
+  const halo='stroke="var(--panel)" stroke-width="3" stroke-linejoin="round" paint-order="stroke" pointer-events="none"';let lab='';
+  const under=new Set();   // empty tiles whose name has a flight of stairs behind it: only those names get an outline
+  Object.keys(lv.walls).forEach(k=>{const [r,c,side]=k.split(',');if(lv.walls[k]!=='wallStair')return;const [x,y,q]=wallPlace(CATALOG.wallStair,+c,+r,side),d=turnXY(q,.5,.4);under.add(Math.floor(y+d[1])+','+Math.floor(x+d[0]));});
   if(showHeaders)for(let i=0;i<GRID;i++){
     const tx=M+i*CELL+CELL/2,ty=M+i*CELL+CELL/2;
-    s+=`<text x="${tx}" y="${M-14}" ${up(tx,M-14)} text-anchor="middle" font-size="12" fill="var(--mute)">${i+1}</text>`;
-    s+=`<text x="${M-26}" y="${ty+4}" ${up(M-26,ty+4)} text-anchor="middle" font-size="12" fill="var(--mute)">${String.fromCharCode(65+i)}</text>`;
+    lab+=`<text x="${tx}" y="${M-14}" ${up(tx,M-14)} text-anchor="middle" font-size="12" fill="var(--mute)" ${halo}>${i+1}</text>`;
+    lab+=`<text x="${M-26}" y="${ty+4}" ${up(M-26,ty+4)} text-anchor="middle" font-size="12" fill="var(--mute)" ${halo}>${String.fromCharCode(65+i)}</text>`;
   }
   for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){
     const x=M+c*CELL,y=M+r*CELL,cell=lv.cells[r][c],cp=cell.cap?CATALOG[cell.cap.id]:null,lx=x+CELL/2,ly=y+CELL/2;
@@ -1710,19 +1736,15 @@ function renderFlat(){
       else if(cp.round)s+=`<g transform="translate(${x+2} ${y+2}) scale(${(CELL-4)/100})">${glyphCached(cp,cell.cap.rot)}</g>`;   // round topper fills the whole rounded footprint
       else s+=`<g transform="translate(${x+10*S} ${y+10*S}) scale(${(CELL-20*S)/100})">${glyphCached(cp,cell.cap.rot)}</g>`;
     }
-    if(!showLabels){}else if(!cell.riser)s+=`<text class="lab" x="${lx}" y="${ly+4}" ${up(lx,ly+4)} text-anchor="middle" font-size="${GRID>5?11:12}" fill="var(--mute)">${GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
-    else s+=`<text class="lab" x="${x+16*Math.max(S,.7)}" y="${y+CELL-7}" ${up(x+16*Math.max(S,.7),y+CELL-7)} text-anchor="middle" font-size="${GRID>5?9:11}" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.5" paint-order="stroke" pointer-events="none">${cellName(r,c)}</text>`;
+    if(!showLabels){}else if(!cell.riser)lab+=`<text class="lab" x="${lx}" y="${ly+4}" ${up(lx,ly+4)} text-anchor="middle" font-size="${GRID>5?11:12}" fill="var(--mute)" ${under.has(r+','+c)?halo:'pointer-events="none"'}>${GRID>5?cellName(r,c):cellName(r,c)+' · empty'}</text>`;
+    else lab+=`<text class="lab" x="${x+16*Math.max(S,.7)}" y="${y+CELL-7}" ${up(x+16*Math.max(S,.7),y+CELL-7)} text-anchor="middle" font-size="${GRID>5?9:11}" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="2.5" paint-order="stroke" pointer-events="none">${cellName(r,c)}</text>`;
   }
   Object.keys(lv.walls).forEach(k=>{const [r,c,side]=k.split(','),p=CATALOG[lv.walls[k]];
-    if(p.round){const rr=ROUND_CORNER.indexOf(side);s+=`<polygon points="${bandPoly(M+c*CELL,M+r*CELL,M+(+c+1)*CELL,M+(+r+1)*CELL,rr,ROUND_R*CELL,WT,10,(1-ROUND_R)*CELL-PD).map(q=>f1(q[0])+','+f1(q[1])).join(' ')}" fill="${COL.wall}" stroke="rgba(0,0,0,.4)" stroke-linejoin="round"/>`;return;}
-    if(CORNERS[side]){s+=`<polygon points="${cornerPts(+r,+c,side,p)}" fill="${p.edge?COL.edge:COL.wall}" stroke="rgba(0,0,0,.4)" stroke-linejoin="round"/>`;
-      if(p.glyph==='cornerOut'&&!p.edge){const cx=M+(+c+(side[1]==='E'?1:0))*CELL,cy=M+(+r+(side[0]==='S'?1:0))*CELL;s+=`<rect x="${side[1]==='E'?cx:cx-WT}" y="${side[0]==='S'?cy:cy-WT}" width="${WT}" height="${WT}" fill="#9d977f" stroke="rgba(0,0,0,.5)"/>`;}
-      return;}
-    const hz0=side[0]==='N'||side[0]==='S',[x,y,w,h]=halfRect(EDGE[side[0]](+r,+c),side,hz0,CELL),horiz=hz0,cx=x+w/2,cy=y+h/2;
-    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${p.edge?COL.edge:COL.wall}" stroke="rgba(0,0,0,.4)"/>`;
-    if(!p.edge)for(let i=1;i<5;i++)s+=horiz?`<line x1="${x+i*w/5}" x2="${x+i*w/5}" y1="${y}" y2="${y+h}" stroke="rgba(0,0,0,.22)"/>`:`<line y1="${y+i*h/5}" y2="${y+i*h/5}" x1="${x}" x2="${x+w}" stroke="rgba(0,0,0,.22)"/>`;
-    if(p.glyph==='wallDrain')s+=`<circle cx="${cx}" cy="${cy}" r="${Math.max(2.5,4*S*1.6)}" fill="#25231f"/>`;
-    if(p.glyph==='wallStairs')s+=`<path d="${horiz?`M${x+PD} ${y+h-3}h${w-2*PD}`:`M${x+3} ${y+PD}v${h-2*PD}`}" stroke="#25231f" stroke-width="${Math.max(2,3*S*1.6)}" stroke-dasharray="6 4"/>`;});
+    if(!p.edge){const [x,y,q]=wallPlace(p,+c,+r,side);s+=`<g class="fw" transform="translate(${f1(M+x*CELL)} ${f1(M+y*CELL)})">${boardPlan(p,q,CELL)}</g>`;return;}
+    if(CORNERS[side]){s+=`<polygon points="${cornerPts(+r,+c,side,p)}" fill="${COL.edge}" stroke="rgba(0,0,0,.4)" stroke-linejoin="round"/>`;return;}
+    const [x,y,w,h]=halfRect(EDGE[side[0]](+r,+c),side,side[0]==='N'||side[0]==='S',CELL);
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${COL.edge}" stroke="rgba(0,0,0,.4)"/>`;});
+  s+=lab;   // after the walls, because stairs reach over the names of the tiles beside them
   const armedWall=armed&&CATALOG[armed].kind==='wall';
   sels.forEach(sel=>{s+=`<rect x="${M+sel.c*CELL}" y="${M+sel.r*CELL}" width="${CELL}" height="${CELL}" fill="none" stroke="var(--accent)" stroke-width="3" pointer-events="none"/>`});
   for(let r=0;r<GRID;r++)for(let c=0;c<GRID;c++){
@@ -1730,9 +1752,12 @@ function renderFlat(){
       if(isJoint(side)&&!jointOpen(r,c,side))return;const res=valid({L,r,c,side});if(!tgtShown(res,r,c,side))return;
       if(CORNERS[side]){s+=`<g class="etgt ${res.ok?'valid':'invalid'}" data-r="${r}" data-c="${c}" data-side="${side}"><polygon points="${cornerPts(r,c,side,CATALOG[armed])}" fill="${res.ok?'#46b374':'#d65c50'}" stroke="${res.ok?'#46b374':'#d65c50'}" stroke-width="5" stroke-linejoin="round"/></g>`;return;}
       const hz=side[0]==='N'||side[0]==='S',full=halfRect(EDGE[side[0]](r,c),side,hz,CELL);let [x,y,w,h]=full,span='';
+      const col=res.ok?'#46b374':'#d65c50',reach=STAIR_REACH[armed];
       if(JOINTS.length&&sidesFor(CATALOG[armed]).includes(JOINTS[0])){const [t0,t1]=tgtSpan(r,c,side),o=hz?M+c*CELL:M+r*CELL;   // short targets that share the face; the full wall shows on hover
         if(isJoint(side)||t0>.05||t1<.95){if(hz){x=o+t0*CELL+3;w=(t1-t0)*CELL-6;}else{y=o+t0*CELL+3;h=(t1-t0)*CELL-6;}
-          span=`<rect class="span" x="${full[0]}" y="${full[1]}" width="${full[2]}" height="${full[3]}" rx="3" fill="${res.ok?'#46b374':'#d65c50'}"/>`;}}
+          span=`<rect class="span" x="${full[0]}" y="${full[1]}" width="${full[2]}" height="${full[3]}" rx="3" fill="${col}"/>`;}}
+      if(reach){const [ox,oy,q]=wallPlace(CATALOG[armed],c,r,side),a=turnXY(q,reach[0],reach[1]),b=turnXY(q,reach[2],reach[3]);   // hovering also shows how far the stairs come out
+        span+=`<rect class="span" x="${f1(M+(ox+Math.min(a[0],b[0]))*CELL)}" y="${f1(M+(oy+Math.min(a[1],b[1]))*CELL)}" width="${f1(Math.abs(a[0]-b[0])*CELL)}" height="${f1(Math.abs(a[1]-b[1])*CELL)}" rx="3" fill="${col}"/>`;}
       s+=`<g class="etgt ${res.ok?'valid':'invalid'}" data-r="${r}" data-c="${c}" data-side="${side}">${span}<rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="4" fill="${res.ok?'#46b374':'#d65c50'}"/></g>`;});
     else if(armed){const res=valid({L,r,c});s+=`<rect class="tgt ${res.ok?'valid':'invalid'}" x="${M+c*CELL}" y="${M+r*CELL}" width="${CELL}" height="${CELL}" data-r="${r}" data-c="${c}"/>`;}
     else s+=`<rect class="tgt" x="${M+c*CELL}" y="${M+r*CELL}" width="${CELL}" height="${CELL}" data-r="${r}" data-c="${c}"/>`;

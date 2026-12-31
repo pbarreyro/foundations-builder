@@ -24,6 +24,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
 - **Tile selection**: `sels` (all selected cells) and `sel` (last picked). Select mode / Ctrl-drag sweeps a block via the same `drag.area` path as drag-to-fill (`applySel`); `#selbar` buttons call `bulkRemove` / `bulkRotate`, each one history step.
 - **Touch gestures and keyboard shortcuts**: one window with a Touch tab (small animated SVG pictures) and a Keyboard and mouse tab. The menu entry's name and the first tab follow the last pointer used, or the device before any use (`onTouch()`). The group for what you are doing (placing, selecting, zoomed in) comes first with a "Now" mark (`keyNow()`). The pictures stand still when the device asks for reduced motion. A new gesture or shortcut needs a line in `GESTURES` or `SHORTCUTS`. `tests/gestures_test.py`.
 - **6in walls across a joint**: a 6in wall or stairs can also sit half on one riser and half on the next (sides `Nba`, `Eba`, `Sba`, `Wba`: half b of the riser it is stored on, half a of the riser to the east or south). `isJoint()`, `JOINT_STEP` and `partSlots()` in the engine. On the board, the joint is the main target: it takes the long stretch around the joint (`JW`), and the face targets beside it keep only the short middle of their riser, so both can be clicked; hovering shows the full wall. `tests/joint_test.py`.
+- **6in Stair Walls facing each other**: their stairs stick out .63 of a tile each, so two of them straight opposite across a one-tile gap are refused. Half a tile apart or two tiles apart they fit. `stairFlight()` and `check()` in the engine; the refused side stays visible in red and says why (`tgtShown()` in the template).
 - **3in walls**: take half a face (sides `Na`/`Nb`, `Ea`/`Eb`, ...). Each face has two half slots; a 6in wall takes both, and a square corner's leg takes one (`partSlots` in the engine). Clips per 3in wall (`CLIPS_PER_HALF`) = 1, measured from the part.
 - **Zoom**: 1x (default), zoom out to 0.75x / 0.5x, zoom in to 1.5x / 2x (3x was dropped for speed; `ZOOMS` and `ZDEF` set the levels). No buttons on screen: mouse wheel, keys `+` `-` `0`, or a pinch (zooms at the pointer), two-finger pinch on touch. Pan when zoomed with Shift-drag, middle-drag or two fingers; plain drag still rotates. It only changes the SVG viewBox, so nothing is re-rendered; the compass and caption are counter-scaled to stay put. Reset view / double-click / the level label return to 1x. `ZOOMS` in the template sets the levels.
 - **Edit sessions**: picking a part starts an edit and adds a green check and a red X to the toolbar. Check keeps everything and returns to view state. X stops placing; if the board changed during the edit it asks whether to undo it (Yes = restore the board and undo history to how they were when the part was picked, No = keep, Keep editing = go back); with no changes it just exits. Esc = X. Switching to another part stays in the same edit, and clicking the selected part again acts as the check.
@@ -50,6 +51,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
   - `tests/sel_test.py`  Drag selection, add, bulk remove of toppers, walls and risers, undo, Esc, iso.
   - `tests/corner_test.py`  Corner targets, placement, face conflicts with walls, print list clips.
   - `tests/joint_test.py`  6in walls across a joint: real mouse clicks in both views, face targets still work, hover, removal from either tile, undo.
+  - `tests/facing_stairs_test.py`  Two 6in Stair Walls across a one-tile gap: red target, reason shown, nothing placed, in both views.
   - `tests/half_wall_test.py`  3in wall targets, two per face, face sharing with 6in walls.
   - `tests/zoom_test.py`  Levels, limits, pan clamping, rotation while zoomed, keys, Ctrl+wheel, pinch, reset, persistence, 2D pivot.
   - `tests/edit_session_test.py`  Check, X with and without changes, Yes/No/Keep editing, Esc, undo history, docked and phone width.
@@ -68,6 +70,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
   - `tests/grid8_test.py`  8x8 board: dimensions, full-floor render timing with a wall or topper armed, 2D view, migration of an old 3x3 save.
   - `tests/workspace_test.py`  One-screen layout at seven sizes: map edge to edge, parts list and group buttons, messages in view, touch tilt, zoom at a point. Exits non-zero on a failure.
   - `tests/tb_test.py`  Toolbar: always docked under the board, no grip or pin, check/X, phone widths on one row.
+  - `tests/flat_walls_test.py`  2D board: how far each wall and stair reaches out on every face and joint, the reach shown on hover, tile names above the stairs.
   - `tests/headers_test.py`  Row/column headers in 2D and isometric: shown by default, toggle, persistence, always inside the frame at 36 camera angles.
   - `tests/settings_test.py`  Settings modal: UI and General tabs, disabled Add Board Skirt switch, stacked toggles, FPS badge under the floor badge, grid labels in both views, immediate effect, persistence, Close and Esc.
   - `tests/iso_test.py`  Renders four angles and times the renderer (about 1-2.5 ms per frame).
@@ -79,7 +82,7 @@ Icon brand sheet (open in a browser): `docs/icon-brand-sheet.html`; rebuild with
   is on is drawn last. Pairs that disagree cannot overlap on screen, so they get no ordering edge. Then a topological sort (about 60 boxes).
 - Topper art is a cached 2D tile mapped onto the box top with one SVG matrix, so it follows any rotation.
 - Drag renders are batched with requestAnimationFrame. Hover highlight is pure CSS. A full render is a couple of ms.
-- The 2D view is the same data drawn flat and rotated with one SVG transform; labels are counter-rotated to stay upright.
+- The 2D view is the same data drawn flat and rotated with one SVG transform; labels are counter-rotated to stay upright. Walls, corners and stairs are the 3D models seen from above at their measured size (`boardPlan()` in `thumbs.js`, cached per part and direction).
 
 ## Board size
 `GRID` in `src/engine.js` is the only number to change (cell names, both renderers, the iso scale, wall sizes and the widget all follow it). Saved layouts and pasted JSON from a different size are padded or cropped to fit (`normalize()`), so an old 3x3 save appears in the top-left corner of the 8x8 board. Labels shrink above 5x5 and show just the cell name. A full floor with perimeter walls (160 boxes) renders in about 9 ms in the isometric view and about 4 ms in 2D; rule checks for target colouring are cached per frame.

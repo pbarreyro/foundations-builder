@@ -317,6 +317,13 @@ const cellName = (r, c) => String.fromCharCode(65 + r) + (c + 1);   // A1..H8
 // THE RULES. Returns null if the item at 'loc' is allowed, otherwise a short reason the UI shows to the user.
 // It is called after an item has been put into a copy of the state, and again by prune() for every item, so a
 // rule only has to describe what the item itself needs.
+// The flight of a 6in Stair Wall sticks out .63 of a tile (measured on the part), over the middle half of its wall: [x0, y0, x1, y1] on the board.
+const STAIR_OUT = .63, STAIRS_MEET = 'Its stairs would run into';
+function stairFlight(r, c, side) {
+  const f = side[0], o = isJoint(side) ? .5 : 0;
+  if (f === 'N' || f === 'S') return [c + o + .25, f === 'S' ? r + 1 : r - STAIR_OUT, c + o + .75, f === 'S' ? r + 1 + STAIR_OUT : r];
+  return [f === 'E' ? c + 1 : c - STAIR_OUT, r + o + .25, f === 'E' ? c + 1 + STAIR_OUT : c, r + o + .75];
+}
 function check(state, loc) {
   const lv = state.levels[loc.L], cell = lv.cells[loc.r][loc.c];
   // Risers: floor 1 sits on the board; a riser on a higher floor needs a Booster Ring on the riser below it.
@@ -388,6 +395,11 @@ function check(state, loc) {
           if (o) return 'It would collide with ' + CATALOG[lv.walls[o]].name + ' on ' + cellName(qr, qc) + ' at the inside corner: use a Square Corner Inner there, or leave one side bare';
         }
       }
+    }
+    if (wp.id === 'wallStair') {   // two flights facing each other across one tile need 1.26 tiles (from the part's measured size)
+      const a = stairFlight(loc.r, loc.c, loc.side), E = 1e-6;
+      const o = Object.keys(lv.walls).find(k => { if (k === me || lv.walls[k] !== 'wallStair') return false; const [r, c, sd] = k.split(','), b = stairFlight(+r, +c, sd); return a[0] < b[2] - E && b[0] < a[2] - E && a[1] < b[3] - E && b[1] < a[3] - E; });
+      if (o) { const [r, c] = o.split(','); return STAIRS_MEET + ' the stairs of the ' + wp.name + ' on ' + cellName(+r, +c) + ' (' + sideName(o) + '): they need more than one tile between them'; }
     }
     return null;
   }
@@ -1196,6 +1208,16 @@ const thumbIso = p => drawPart(p, false), thumbTop = p => drawPart(p, true);
 // ---------- walls and stairs on the 3D board ----------
 // On the board a wall's body ends level with the floor it stands beside (riser plus topper), as the printed walls do.
 const FLOOR_Z = .46, BOARD_HIGH = FLOOR_Z / WALL_H;
+// A wall, corner or stair seen from straight above, for the 2D board: the same model as the icon and the 3D board, at its measured size.
+// turn = quarter turns in degrees; S = picture units per riser. Drawn around the model's own (0, 0).
+const _planCache = new Map();
+function boardPlan(p, turn, S) {
+  const key = p.id + '|' + turn + '|' + S; let v = _planCache.get(key);
+  if (v == null) { const M = modeller(true, S, 0, 0, turn); M.exact = M.board = true; modelPart(M, p); _planCache.set(key, v = M.svg()); }
+  return v;
+}
+// How far the stairs reach out of the wall, for the 2D board's placement targets: [x0, y0, x1, y1] in the model's own units
+const STAIR_REACH = { wallStair: [.24, 0, .76, .63], wallStairsCF1: [0, 0, 1, .302] };
 // The part from any angle. o = {turn, tilt, top, size, standalone}: turn in degrees (icons use partTurn(p), 0 for top), tilt 5 to 80
 // (icons use ISO_TILT), top = from straight above. The part keeps one size and place while it turns. Not cached.
 const _sizeCache = new Map();
@@ -1220,7 +1242,7 @@ function partThumb(p, opt) {
   }
   return v;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };
+if (typeof module !== 'undefined') module.exports = { boardPlan, STAIR_REACH, COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };
 
 (function(){
 const $=s=>document.querySelector(s),all=Object.values(CATALOG);
@@ -1325,8 +1347,6 @@ body>nav #fsb{margin-left:auto}
 #fsnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(420px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px}
 #fsnote:empty{display:none}
 @media(pointer:coarse){#fsb{height:42px;min-width:42px}}
-@media(max-width:1215px){header .sub,header .badge{display:none}}
-@media(max-width:895px){#menubar{flex:1 1 0!important}#menubar~#menu{order:1;flex:1 0 100%}#fsb[aria-pressed=true] span{display:none}}
 body.fs .app{max-width:none}body.fs #board{max-height:max(72vh,calc(100vh - 215px))}
 body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padding-right:56px;min-height:36px}body.fill #board{max-height:max(80vh,calc(100vh - 150px))}
 </style>
@@ -1338,19 +1358,19 @@ body.fill>header,body.fill .stagebar .hint{display:none}body.fill .stagebar{padd
   // fullscreen_exit from Google's Material Icons (Apache License 2.0)
   const EXIT='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>';
   const btn=document.createElement('button');btn.id='fsb';btn.type='button';
-  // Where the button goes: the speed test's bar, the print tracker's bar, the brand sheet's links, or the page's header.
-  const home=find('#ftbar')||find('#bar')||find('body>nav>div')||find('body>header')||body;
-  const before=home.id==='bar'?find('#msg'):home.id==='ftbar'?find('#ftout'):null;
-  const sticky=home!==body&&home.id!=='ftbar'&&['sticky','fixed'].includes(getComputedStyle(home.closest('header,nav,#bar')||home).position);
+  // Where the button goes: the map builder's toolbar, the speed test's bar, the print tracker's bar, the brand sheet's links, or the page's header.
+  const tool=find('#toolbar.glass,.glass>#toolbar'),home=tool||find('#ftbar')||find('#bar')||find('body>nav>div')||find('body>header')||body;
+  const before=tool?find('#settingsbtn'):home.id==='bar'?find('#msg'):home.id==='ftbar'?find('#ftout'):null;
+  const sticky=!!tool||home!==body&&home.id!=='ftbar'&&['sticky','fixed'].includes(getComputedStyle(home.closest('header,nav,#bar')||home).position);
   let fill=false,timer=0;
   const isOn=()=>fill||!!document.fullscreenElement;
   function say(t){note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>{note.textContent='';},7000);}
   function show(){
-    const on=isOn(),name=on?'Exit full screen':'Full screen',pin=home===body||fill||(on&&!sticky);
+    const on=isOn(),name=on?'Exit full screen':'Full screen',pin=home===body||(fill&&!tool)||(on&&!sticky);
     btn.innerHTML=(on?EXIT:icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'))+'<span>Exit</span>';
     btn.title=name+' (F)';btn.setAttribute('aria-label',name);btn.setAttribute('aria-pressed',on);
     btn.classList.toggle('pin',pin);
-    const to=fill?body:home,had=document.activeElement===btn;
+    const to=fill&&!tool?body:home,had=document.activeElement===btn;
     if(btn.parentNode!==to){to.insertBefore(btn,to===home?before:null);if(had)btn.focus({preventScroll:true});}
     body.classList.toggle('fs',on);body.classList.toggle('fill',fill);
   }

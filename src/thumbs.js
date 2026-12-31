@@ -694,6 +694,16 @@ const thumbIso = p => drawPart(p, false), thumbTop = p => drawPart(p, true);
 // ---------- walls and stairs on the 3D board ----------
 // On the board a wall's body ends level with the floor it stands beside (riser plus topper), as the printed walls do.
 const FLOOR_Z = .46, BOARD_HIGH = FLOOR_Z / WALL_H;
+// A wall, corner or stair seen from straight above, for the 2D board: the same model as the icon and the 3D board, at its measured size.
+// turn = quarter turns in degrees; S = picture units per riser. Drawn around the model's own (0, 0).
+const _planCache = new Map();
+function boardPlan(p, turn, S) {
+  const key = p.id + '|' + turn + '|' + S; let v = _planCache.get(key);
+  if (v == null) { const M = modeller(true, S, 0, 0, turn); M.exact = M.board = true; modelPart(M, p); _planCache.set(key, v = M.svg()); }
+  return v;
+}
+// How far the stairs reach out of the wall, for the 2D board's placement targets: [x0, y0, x1, y1] in the model's own units
+const STAIR_REACH = { wallStair: [.24, 0, .76, .63], wallStairsCF1: [0, 0, 1, .302] };
 // The part from any angle. o = {turn, tilt, top, size, standalone}: turn in degrees (icons use partTurn(p), 0 for top), tilt 5 to 80
 // (icons use ISO_TILT), top = from straight above. The part keeps one size and place while it turns. Not cached.
 const _sizeCache = new Map();
@@ -718,4 +728,4 @@ function partThumb(p, opt) {
   }
   return v;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };
+if (typeof module !== 'undefined') module.exports = { boardPlan, STAIR_REACH, COLORS, PART_COL, glyph, partThumb, topperBase, ROUND_R, roundOutline, spandrel, bandPoly, cornerArc, prismSvg, partView, partTurn, ISO_TILT };

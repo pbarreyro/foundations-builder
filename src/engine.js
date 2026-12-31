@@ -177,6 +177,13 @@ const cellName = (r, c) => String.fromCharCode(65 + r) + (c + 1);   // A1..H8
 // THE RULES. Returns null if the item at 'loc' is allowed, otherwise a short reason the UI shows to the user.
 // It is called after an item has been put into a copy of the state, and again by prune() for every item, so a
 // rule only has to describe what the item itself needs.
+// The flight of a 6in Stair Wall sticks out .63 of a tile (measured on the part), over the middle half of its wall: [x0, y0, x1, y1] on the board.
+const STAIR_OUT = .63, STAIRS_MEET = 'Its stairs would run into';
+function stairFlight(r, c, side) {
+  const f = side[0], o = isJoint(side) ? .5 : 0;
+  if (f === 'N' || f === 'S') return [c + o + .25, f === 'S' ? r + 1 : r - STAIR_OUT, c + o + .75, f === 'S' ? r + 1 + STAIR_OUT : r];
+  return [f === 'E' ? c + 1 : c - STAIR_OUT, r + o + .25, f === 'E' ? c + 1 + STAIR_OUT : c, r + o + .75];
+}
 function check(state, loc) {
   const lv = state.levels[loc.L], cell = lv.cells[loc.r][loc.c];
   // Risers: floor 1 sits on the board; a riser on a higher floor needs a Booster Ring on the riser below it.
@@ -248,6 +255,11 @@ function check(state, loc) {
           if (o) return 'It would collide with ' + CATALOG[lv.walls[o]].name + ' on ' + cellName(qr, qc) + ' at the inside corner: use a Square Corner Inner there, or leave one side bare';
         }
       }
+    }
+    if (wp.id === 'wallStair') {   // two flights facing each other across one tile need 1.26 tiles (from the part's measured size)
+      const a = stairFlight(loc.r, loc.c, loc.side), E = 1e-6;
+      const o = Object.keys(lv.walls).find(k => { if (k === me || lv.walls[k] !== 'wallStair') return false; const [r, c, sd] = k.split(','), b = stairFlight(+r, +c, sd); return a[0] < b[2] - E && b[0] < a[2] - E && a[1] < b[3] - E && b[1] < a[3] - E; });
+      if (o) { const [r, c] = o.split(','); return STAIRS_MEET + ' the stairs of the ' + wp.name + ' on ' + cellName(+r, +c) + ' (' + sideName(o) + '): they need more than one tile between them'; }
     }
     return null;
   }
